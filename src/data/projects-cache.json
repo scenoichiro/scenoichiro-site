@@ -1,5 +1,677 @@
 [
   {
+    "id": "3e3cbfb5-3198-80e6-8186-e5bcd8fb8dcc",
+    "title": "Cornucopia feat. eili",
+    "slug": "3e3cbfb5-3198-80e6-8186-e5bcd8fb8dcc",
+    "date": "2026-11-30",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm47107558",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "273cbfb5-3198-80eb-ab65-dfe2b0a2ec3f",
+    "title": "レフトライト feat. とうめいのくに",
+    "slug": "273cbfb5-3198-80eb-ab65-dfe2b0a2ec3f",
+    "date": "2026-11-30",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm47107384",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "33ecbfb5-3198-80cb-b8e8-e163084cd2ae",
+    "title": "AlterEra3『バイナリ・クオンタイズ』",
+    "slug": "33ecbfb5-3198-80cb-b8e8-e163084cd2ae",
+    "date": "2026-11-21",
+    "tags": [
+      "コンピ参加"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm47059421",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "327cbfb5-3198-807b-9a44-c103ecd45a82",
+    "title": "廃墟文藝部『BUBBLE』",
+    "slug": "327cbfb5-3198-807b-9a44-c103ecd45a82",
+    "date": "2026-11-20",
+    "tags": [
+      "劇伴/BGM"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "364cbfb5-3198-801a-956f-dfefc4b790d1",
+    "title": "Yus『泥塗れのゴシェナイト』",
+    "slug": "364cbfb5-3198-801a-956f-dfefc4b790d1",
+    "date": "2026-11-18",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": "https://www.youtube.com/watch?v=elZIr1Wx35Y",
+    "niconico": null,
+    "thumbnail": "https://img.youtube.com/vi/elZIr1Wx35Y/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "410cbfb5-3198-8080-9efb-caea74c013a3",
+    "title": "緝く feat. 小春六花",
+    "slug": "410cbfb5-3198-8080-9efb-caea74c013a3",
+    "date": "2026-11-07",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "変拍子楽曲投稿際2026 参加作品",
+    "youtube": "https://youtu.be/BI2o4JLRoxo",
+    "niconico": "https://www.nicovideo.jp/watch/sm47015891",
+    "thumbnail": "https://img.youtube.com/vi/BI2o4JLRoxo/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "3e6cbfb5-3198-80d4-b7dc-ed7d58e5515d",
+    "title": "夜海『まどろみの国』",
+    "slug": "3e6cbfb5-3198-80d4-b7dc-ed7d58e5515d",
+    "date": "2026-10-31",
+    "tags": [
+      "Key."
+    ],
+    "category": null,
+    "description": "曲中のKey.パートを担当\n（作詞・作編曲：Nem）",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "3dccbfb5-3198-8045-b49e-d6a3cdd07a28",
+    "title": "おくみずき『まぼろしの月』",
+    "slug": "3dccbfb5-3198-8045-b49e-d6a3cdd07a28",
+    "date": "2026-10-31",
+    "tags": [
+      "Key."
+    ],
+    "category": null,
+    "description": "曲中のKey.パートを担当\n（作詞・作編曲：Nem）",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "3f2cbfb5-3198-80e4-bce4-d692e1c8bea3",
+    "title": "みちとせ『秘密』",
+    "slug": "3f2cbfb5-3198-80e4-bce4-d692e1c8bea3",
+    "date": "2026-10-25",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": "https://www.youtube.com/watch?v=toSya9qpDPo",
+    "niconico": null,
+    "thumbnail": "https://img.youtube.com/vi/toSya9qpDPo/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "3e6cbfb5-3198-8029-bf24-f9784594ba2f",
+    "title": "ますかっと『たがためじゅてーむ』",
+    "slug": "3e6cbfb5-3198-8029-bf24-f9784594ba2f",
+    "date": "2026-10-25",
+    "tags": [
+      "Key."
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "3dacbfb5-3198-8080-b89f-e6ec4bd1b325",
+    "title": "勿忘うた『ひとさじのルビー』",
+    "slug": "3dacbfb5-3198-8080-b89f-e6ec4bd1b325",
+    "date": "2026-10-25",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": "https://www.youtube.com/watch?v=zTliVghcBXM",
+    "niconico": null,
+    "thumbnail": "https://img.youtube.com/vi/zTliVghcBXM/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "394cbfb5-3198-8043-ac98-c8cb99dd9a5c",
+    "title": "幸野綺華『あなたと歩き出す道』",
+    "slug": "394cbfb5-3198-8043-ac98-c8cb99dd9a5c",
+    "date": "2026-10-25",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "342cbfb5-3198-809c-a5c1-c1a2cc47c231",
+    "title": "瀬戸ユトギ『祈りに残光』",
+    "slug": "342cbfb5-3198-809c-a5c1-c1a2cc47c231",
+    "date": "2026-10-25",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "33fcbfb5-3198-80ff-a695-ee227ffd96d4",
+    "title": "渡鳥なんだ『反響定位』",
+    "slug": "33fcbfb5-3198-80ff-a695-ee227ffd96d4",
+    "date": "2026-10-25",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": "https://www.youtube.com/watch?v=bG7tCCIWXyk",
+    "niconico": "https://www.nicovideo.jp/watch/sm46929434",
+    "thumbnail": "https://img.youtube.com/vi/bG7tCCIWXyk/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "333cbfb5-3198-80d9-8b98-ee42db69b480",
+    "title": "久遠真雪『物語音楽「守護」Tr.2』",
+    "slug": "333cbfb5-3198-80d9-8b98-ee42db69b480",
+    "date": "2026-10-25",
+    "tags": [
+      "Mix"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": "https://www.youtube.com/watch?v=rwE7aztfX_g",
+    "niconico": null,
+    "thumbnail": "https://img.youtube.com/vi/rwE7aztfX_g/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "270cbfb5-3198-802c-91cf-eecee84dcee7",
+    "title": "海の肖像",
+    "slug": "270cbfb5-3198-802c-91cf-eecee84dcee7",
+    "date": "2026-10-25",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "水族館EP - 鱏歌屋 / Sceno Ichiro",
+    "youtube": "https://youtu.be/a480dSnto18",
+    "niconico": "https://www.nicovideo.jp/watch/sm46924676",
+    "thumbnail": "https://img.youtube.com/vi/a480dSnto18/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "128cbfb5-3198-80e8-bcde-d4aed2745158",
+    "title": "[EP] 摘季集 III feat. 小春六花",
+    "slug": "128cbfb5-3198-80e8-bcde-d4aed2745158",
+    "date": "2026-10-25",
+    "tags": [
+      "自主制作音源"
+    ],
+    "category": null,
+    "description": "SCN-0007 / 四季のEP・小春六花",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm46935828",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "33ecbfb5-3198-80ba-8d12-e8d4eee5069d",
+    "title": "遊寂create「おしいれのぬいぐるみたち」",
+    "slug": "33ecbfb5-3198-80ba-8d12-e8d4eee5069d",
+    "date": "2026-10-16",
+    "tags": [
+      "劇伴/BGM"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "3f2cbfb5-3198-800c-a42d-df32c168ef14",
+    "title": "メビウスの裏 -The Fifth Cycle-",
+    "slug": "3f2cbfb5-3198-800c-a42d-df32c168ef14",
+    "date": "2026-10-08",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "ボカロ曲投稿開始 4周年",
+    "youtube": "http://youtu.be/UyTuT8SEG78",
+    "niconico": "http://nico.ms/sm46899983",
+    "thumbnail": "https://img.youtube.com/vi/UyTuT8SEG78/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "1accbfb5-3198-80f7-8871-f4eb2d5484a4",
+    "title": "サマライズ・サマライズ feat. 夏色花梨",
+    "slug": "1accbfb5-3198-80f7-8871-f4eb2d5484a4",
+    "date": "2026-09-09",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": "https://youtu.be/BqFpIvM30NQ",
+    "niconico": "https://www.nicovideo.jp/watch/sm46779858",
+    "thumbnail": "https://img.youtube.com/vi/BqFpIvM30NQ/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "364cbfb5-3198-8006-b10e-f5cca748961a",
+    "title": "蛻の殻（ボカコレ2026夏）",
+    "slug": "364cbfb5-3198-8006-b10e-f5cca748961a",
+    "date": "2026-08-22",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": "https://youtu.be/IcGcmPOnk94",
+    "niconico": "https://www.nicovideo.jp/watch/sm46613873",
+    "thumbnail": "https://img.youtube.com/vi/IcGcmPOnk94/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "410cbfb5-3198-8013-9e26-c7015feada44",
+    "title": "MOONSHINE feat. 知声",
+    "slug": "410cbfb5-3198-8013-9e26-c7015feada44",
+    "date": "2026-08-20",
+    "tags": [],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm46691787",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "3a3cbfb5-3198-8063-8f39-e1bbc52d8806",
+    "title": "Rosetta『安藤裕子 / Last Eye』",
+    "slug": "3a3cbfb5-3198-8063-8f39-e1bbc52d8806",
+    "date": "2026-08-18",
+    "tags": [
+      "カバーINST制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "397cbfb5-3198-80e1-8eb9-d88bc5bfd18c",
+    "title": "ぱおすけ『遠回りの航跡』",
+    "slug": "397cbfb5-3198-80e1-8eb9-d88bc5bfd18c",
+    "date": "2026-08-01",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "33acbfb5-3198-80d5-81d8-e91801851b4f",
+    "title": "暮井姉弟『コトバブーケ』",
+    "slug": "33acbfb5-3198-80d5-81d8-e91801851b4f",
+    "date": "2026-06-30",
+    "tags": [
+      "カバーINST制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "2f2cbfb5-3198-803f-899b-ef48adfbdcf6",
+    "title": "ルルーニャ・アパティア『オブリヴィオン・メイデン』",
+    "slug": "2f2cbfb5-3198-803f-899b-ef48adfbdcf6",
+    "date": "2026-06-28",
+    "tags": [
+      "ボーカル楽曲制作",
+      "劇伴/BGM"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "321cbfb5-3198-80ad-9a9b-df04a6c82905",
+    "title": "天幕のメルヘン",
+    "slug": "321cbfb5-3198-80ad-9a9b-df04a6c82905",
+    "date": "2026-06-26",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "VocaDuo2026\nteam: Euphoriq",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm46497054",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "321cbfb5-3198-80fc-a29b-d1d60772821b",
+    "title": "セラフの手紙",
+    "slug": "321cbfb5-3198-80fc-a29b-d1d60772821b",
+    "date": "2026-06-26",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "VocaDuo2026\nteam: she shore shelter",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm46489255",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "321cbfb5-3198-8071-8e3b-f634bffe3ab8",
+    "title": "彩糸巡礼",
+    "slug": "321cbfb5-3198-8071-8e3b-f634bffe3ab8",
+    "date": "2026-06-26",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "VocaDuo2026\nteam: 四季織々",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm46502538",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "321cbfb5-3198-80e5-b1fc-f54a631989a4",
+    "title": "MOONSHINE",
+    "slug": "321cbfb5-3198-80e5-b1fc-f54a631989a4",
+    "date": "2026-06-26",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "VocaDuo2026\nteam: BAR circo",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm46502535",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "360cbfb5-3198-80f1-9a66-edf7e796857c",
+    "title": "刈馬演劇設計社『フラジャイル・ジャパン』",
+    "slug": "360cbfb5-3198-80f1-9a66-edf7e796857c",
+    "date": "2026-06-19",
+    "tags": [
+      "劇伴/BGM"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "33acbfb5-3198-80b2-be6a-ea63995ec6cf",
+    "title": "せをはやみ『カオリガサネ × 作曲ライブ』",
+    "slug": "33acbfb5-3198-80b2-be6a-ea63995ec6cf",
+    "date": "2026-05-09",
+    "tags": [
+      "イベント・ライブ"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "314cbfb5-3198-8049-bf67-e5ffb1cbf10d",
+    "title": "ブツカリゲイコ5 夏場所　しゃも『狭心症(RADWIMPS) / Mrs. GREEN APPLE』",
+    "slug": "314cbfb5-3198-8049-bf67-e5ffb1cbf10d",
+    "date": "2026-05-04",
+    "tags": [
+      "カバーINST制作"
+    ],
+    "category": null,
+    "description": "ストリングスパート制作（ライブ同期音源として）",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "263cbfb5-3198-80cd-bf7b-daf0c597e50a",
+    "title": "葉柳ちぐさ『沈黙のナクレ』",
+    "slug": "263cbfb5-3198-80cd-bf7b-daf0c597e50a",
+    "date": "2026-05-04",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "2b4cbfb5-3198-801d-9dd6-e08ac478c673",
+    "title": "カルドウェル『ソレイユの涙』",
+    "slug": "2b4cbfb5-3198-801d-9dd6-e08ac478c673",
+    "date": "2026-04-26",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "2b4cbfb5-3198-800a-9ea9-d257536bfcc0",
+    "title": "瀬戸ユトギ『透明な花』",
+    "slug": "2b4cbfb5-3198-800a-9ea9-d257536bfcc0",
+    "date": "2026-04-26",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "3rd EP『遥かの黄昏』Tr.3",
+    "youtube": null,
+    "niconico": null,
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "21dcbfb5-3198-8002-9487-fe5e5bfa7ee0",
+    "title": "第8回 Vオリドラ",
+    "slug": "21dcbfb5-3198-8002-9487-fe5e5bfa7ee0",
+    "date": "2026-04-26",
+    "tags": [
+      "コンピ参加"
+    ],
+    "category": null,
+    "description": "M3春2026より頒布開始　Disc1 - Tr.15\n繭糸 / Sceno Ichiro『アルボル、森を識らない樹』",
+    "youtube": "https://youtu.be/IMGtF6MJMCE",
+    "niconico": null,
+    "thumbnail": "https://img.youtube.com/vi/IMGtF6MJMCE/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "342cbfb5-3198-8067-8792-c680d6cb6efc",
+    "title": "RiCO『舌足る、傘鳴る』",
+    "slug": "342cbfb5-3198-8067-8792-c680d6cb6efc",
+    "date": "2026-04-25",
+    "tags": [
+      "ボーカル楽曲制作"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/ss46214221",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "2eccbfb5-3198-8092-8619-f69f17376718",
+    "title": "mini album『SCENOSONO II』",
+    "slug": "2eccbfb5-3198-8092-8619-f69f17376718",
+    "date": "2026-04-25",
+    "tags": [
+      "自主制作音源"
+    ],
+    "category": null,
+    "description": "SCN-0006 / 提供楽曲・コラボ楽曲の\n合成音声カバー集SCENOSONO第2弾",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm46189718",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "2ebcbfb5-3198-80b2-ae63-f11d63733a31",
+    "title": "RiCO『まだ途中の子』",
+    "slug": "2ebcbfb5-3198-80b2-ae63-f11d63733a31",
+    "date": "2026-04-25",
+    "tags": [
+      "ボーカル楽曲制作",
+      "Mix"
+    ],
+    "category": null,
+    "description": "",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/ss46214282",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "270cbfb5-3198-8095-80ac-f6cc88fc6cee",
+    "title": "鬱ゲーEDコンピ",
+    "slug": "270cbfb5-3198-8095-80ac-f6cc88fc6cee",
+    "date": "2026-04-25",
+    "tags": [
+      "コンピ参加"
+    ],
+    "category": null,
+    "description": "超ボーマス62にて頒布開始\nTr.7『Ja, ne sufiĉis』",
+    "youtube": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm46189343",
+    "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "192cbfb5-3198-8054-83ce-f9b919082441",
+    "title": "マクガフィン feat. 夏色花梨",
+    "slug": "192cbfb5-3198-8054-83ce-f9b919082441",
+    "date": "2026-04-18",
+    "tags": [
+      "個人リリース"
+    ],
+    "category": null,
+    "description": "植物ソング2026 参加作品",
+    "youtube": "https://youtu.be/U9TBXshHs-I",
+    "niconico": "https://www.nicovideo.jp/watch/sm46213630",
+    "thumbnail": "https://img.youtube.com/vi/U9TBXshHs-I/hqdefault.jpg",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
     "id": "2c8cbfb5-3198-80ce-82f8-c396df328e49",
     "title": "夜世生宵『Haconië』",
     "slug": "2c8cbfb5-3198-80ce-82f8-c396df328e49",
@@ -10,9 +682,9 @@
     ],
     "category": null,
     "description": "3Dモデル アシェル -Ashel- イメージソング\n（モデル制作：烏有游 / 作詞・作曲：夜世生宵）",
-    "youtube": null,
+    "youtube": "https://youtu.be/oJZus-mMQ28",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/oJZus-mMQ28/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -75,9 +747,9 @@
     ],
     "category": null,
     "description": "イラスト・映像展「てざわり」にて",
-    "youtube": null,
+    "youtube": "https://youtu.be/BUdxQO5ybcE",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/BUdxQO5ybcE/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -91,9 +763,9 @@
     ],
     "category": null,
     "description": "自主映画作品の劇伴音楽を担当",
-    "youtube": null,
+    "youtube": "https://youtu.be/WIqv5yRrKF8",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/WIqv5yRrKF8/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -123,9 +795,9 @@
     ],
     "category": null,
     "description": "ボーマス61にて頒布開始\nTr.4『ネガティヴ・レイテンシ feat. 宮舞モカ』",
-    "youtube": null,
+    "youtube": "https://youtu.be/LAwdVRGKQDM",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/LAwdVRGKQDM/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -140,15 +812,15 @@
     ],
     "category": null,
     "description": "nayuta Original Fantasy Album\n『Floraflyra』Tr.4",
-    "youtube": "https://www.nicovideo.jp/watch/sm45132934",
+    "youtube": "https://youtu.be/7GNEGgR557o",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/7GNEGgR557o/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
   {
     "id": "128cbfb5-3198-8173-aea1-d1adcda0dd84",
-    "title": "摘季集 II feat. 夏色花梨",
+    "title": "[EP] 摘季集 II feat. 夏色花梨",
     "slug": "128cbfb5-3198-8173-aea1-d1adcda0dd84",
     "date": "2025-10-26",
     "tags": [
@@ -156,9 +828,9 @@
     ],
     "category": null,
     "description": "SCN-0005 / 四季のEP・夏色花梨",
-    "youtube": null,
+    "youtube": "https://youtu.be/J_7F3BZ50Uk",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/J_7F3BZ50Uk/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -205,7 +877,7 @@
     "category": null,
     "description": "Vocal Mixを担当",
     "youtube": null,
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm45423675",
     "thumbnail": null,
     "createdAt": null,
     "updatedAt": null
@@ -332,9 +1004,9 @@
     ],
     "category": null,
     "description": "",
-    "youtube": null,
+    "youtube": "https://youtu.be/VnjJ9KMV2QA",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/VnjJ9KMV2QA/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -348,9 +1020,9 @@
     ],
     "category": null,
     "description": "VocaDuo2025\nteam: 33 min to Cincinnati",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/vnPst-mSndo",
+    "niconico": "https://www.nicovideo.jp/watch/sm45139952",
+    "thumbnail": "https://img.youtube.com/vi/vnPst-mSndo/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -364,9 +1036,9 @@
     ],
     "category": null,
     "description": "VocaDuo2025\nteam: ジラリアンズ",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/sBxWVE5uC50",
+    "niconico": "https://www.nicovideo.jp/watch/sm45140494",
+    "thumbnail": "https://img.youtube.com/vi/sBxWVE5uC50/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -380,9 +1052,9 @@
     ],
     "category": null,
     "description": "VocaDuo2025\nteam: かたりべ",
-    "youtube": null,
+    "youtube": "https://youtu.be/7XLKJ67P3Mc",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/7XLKJ67P3Mc/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -396,9 +1068,9 @@
     ],
     "category": null,
     "description": "VocaDuo2025\nteam: 0r not to b∃",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/F3jzMUakTFA",
+    "niconico": "https://www.nicovideo.jp/watch/sm45141747",
+    "thumbnail": "https://img.youtube.com/vi/F3jzMUakTFA/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -413,9 +1085,9 @@
     ],
     "category": null,
     "description": "VocaDuo2025\nteam: 円と点描",
-    "youtube": null,
+    "youtube": "https://youtu.be/O3AfgpzE8cY",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/O3AfgpzE8cY/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -446,9 +1118,9 @@
     ],
     "category": null,
     "description": "VocaDuo2025\nteam: イクシニモ",
-    "youtube": null,
+    "youtube": "https://youtu.be/CVXeVoBKJVE",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/CVXeVoBKJVE/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -575,9 +1247,9 @@
     ],
     "category": null,
     "description": "8名のボーカリスト・歌い手とのコラボによる\nオムニバスボーカルアルバム",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/NWELrE3jCe0",
+    "niconico": "https://www.nicovideo.jp/watch/sm44899325",
+    "thumbnail": "https://img.youtube.com/vi/NWELrE3jCe0/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -630,9 +1302,9 @@
     "updatedAt": null
   },
   {
-    "id": "33dcbfb5-3198-807e-8710-c88118877614",
+    "id": "f8abdbdc-c094-460f-8b96-748f5a1f6f17",
     "title": "五番目の季節 feat. 花隈千冬 & カゼヒキV",
-    "slug": "33dcbfb5-3198-807e-8710-c88118877614",
+    "slug": "f8abdbdc-c094-460f-8b96-748f5a1f6f17",
     "date": "2025-02-21",
     "tags": [
       "個人リリース"
@@ -642,22 +1314,6 @@
     "youtube": "https://youtu.be/3y9HGZm7y3E",
     "niconico": "https://www.nicovideo.jp/watch/sm44640274",
     "thumbnail": "https://img.youtube.com/vi/3y9HGZm7y3E/hqdefault.jpg",
-    "createdAt": null,
-    "updatedAt": null
-  },
-  {
-    "id": "f8abdbdc-c094-460f-8b96-748f5a1f6f17",
-    "title": "五番目の季節（ボカコレ2025冬）",
-    "slug": "f8abdbdc-c094-460f-8b96-748f5a1f6f17",
-    "date": "2025-02-21",
-    "tags": [
-      "個人リリース"
-    ],
-    "category": null,
-    "description": "ボカコレ25冬ルーキー 参加曲",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
     "createdAt": null,
     "updatedAt": null
   },
@@ -752,8 +1408,24 @@
     "category": null,
     "description": "",
     "youtube": null,
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm44562956",
     "thumbnail": null,
+    "createdAt": null,
+    "updatedAt": null
+  },
+  {
+    "id": "10ccbfb5-3198-80e8-bd40-d91806e47900",
+    "title": "PREQUEL",
+    "slug": "10ccbfb5-3198-80e8-bd40-d91806e47900",
+    "date": "2024-10-27",
+    "tags": [
+      "自主制作音源"
+    ],
+    "category": null,
+    "description": "ボカロPのルーキー期間とされる\n2年間の楽曲を収めたベストアルバム",
+    "youtube": "https://youtu.be/HkbHQFd38Fk",
+    "niconico": "https://www.nicovideo.jp/watch/sm44235783",
+    "thumbnail": "https://img.youtube.com/vi/HkbHQFd38Fk/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -832,7 +1504,7 @@
     "category": null,
     "description": "ボカロ曲投稿開始 2周年",
     "youtube": "https://youtu.be/N69OtzLNvnE",
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm44190565",
     "thumbnail": "https://img.youtube.com/vi/N69OtzLNvnE/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
@@ -847,9 +1519,9 @@
     ],
     "category": null,
     "description": "最速歌ってみた / Vocal Mixを担当",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/4WEIlR-AdK0",
+    "niconico": "https://www.nicovideo.jp/watch/sm44156675",
+    "thumbnail": "https://img.youtube.com/vi/4WEIlR-AdK0/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -864,7 +1536,7 @@
     "category": null,
     "description": "ボカロ民族調曲投稿祭2024 参加作品",
     "youtube": "https://youtu.be/TGC574pBh-E",
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm44150634",
     "thumbnail": "https://img.youtube.com/vi/TGC574pBh-E/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
@@ -897,7 +1569,7 @@
     "category": null,
     "description": "",
     "youtube": null,
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm44080785",
     "thumbnail": null,
     "createdAt": null,
     "updatedAt": null
@@ -913,7 +1585,7 @@
     "category": null,
     "description": "じぇれすす × Sceno Ichiro [合成音声歌唱版]\n裏ボカロック投稿祭2024 参加作品",
     "youtube": "https://youtu.be/wM4ZZk3-Zpo",
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm44069669",
     "thumbnail": "https://img.youtube.com/vi/wM4ZZk3-Zpo/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
@@ -945,7 +1617,7 @@
     "category": null,
     "description": "",
     "youtube": "https://youtu.be/AS-leakMWK0",
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm44046312",
     "thumbnail": "https://img.youtube.com/vi/AS-leakMWK0/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
@@ -977,7 +1649,7 @@
     "category": null,
     "description": "VocaDuo2024コラボ楽曲の合成音声カバー版\n（Original Vocal: RiCO）",
     "youtube": "https://youtu.be/qkEj2cIunls",
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm44010718",
     "thumbnail": "https://img.youtube.com/vi/qkEj2cIunls/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
@@ -1009,7 +1681,7 @@
     "category": null,
     "description": "提供楽曲の合成音声カバー版\n（Original: RiCO『Hydria』）",
     "youtube": "https://youtu.be/6V4m_inLT9s",
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm43902575",
     "thumbnail": "https://img.youtube.com/vi/6V4m_inLT9s/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
@@ -1024,9 +1696,9 @@
     ],
     "category": null,
     "description": "VocaDuo2024 team:街猫のソワレ\nVocal Mixを担当",
-    "youtube": null,
+    "youtube": "https://youtu.be/GF4uxNl26zU",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/GF4uxNl26zU/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1041,7 +1713,7 @@
     "category": null,
     "description": "VocaDuo2024\nteam: ノルニル",
     "youtube": "https://youtu.be/ghEAcWwnpj4",
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm43969536",
     "thumbnail": "https://img.youtube.com/vi/ghEAcWwnpj4/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
@@ -1056,9 +1728,9 @@
     ],
     "category": null,
     "description": "VocaDuo2024\nteam:0r not to b∃",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/JZEtZsEsTg0",
+    "niconico": "https://www.nicovideo.jp/watch/sm43969381",
+    "thumbnail": "https://img.youtube.com/vi/JZEtZsEsTg0/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1072,9 +1744,9 @@
     ],
     "category": null,
     "description": "VocaDuo2024\nteam:☆INEMURI ZAMURAI☆",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/ysFWToC9uD4",
+    "niconico": "https://www.nicovideo.jp/watch/sm43986612",
+    "thumbnail": "https://img.youtube.com/vi/ysFWToC9uD4/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1089,7 +1761,7 @@
     "category": null,
     "description": "VocaDuo2024\nteam: ナイトパレード",
     "youtube": "https://youtu.be/O3PmnCzFDYM",
-    "niconico": null,
+    "niconico": "https://www.nicovideo.jp/watch/sm43972013",
     "thumbnail": "https://img.youtube.com/vi/O3PmnCzFDYM/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
@@ -1280,9 +1952,9 @@
     ],
     "category": null,
     "description": "Vocal Mixを担当",
-    "youtube": null,
+    "youtube": "https://youtu.be/_6_g2dfwFyI",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/_6_g2dfwFyI/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1313,9 +1985,9 @@
     ],
     "category": null,
     "description": "自主アニメーション作品の劇伴音楽を担当",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/uc03R7ccdW4",
+    "niconico": "https://www.nicovideo.jp/watch/sm44012116",
+    "thumbnail": "https://img.youtube.com/vi/uc03R7ccdW4/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1345,9 +2017,9 @@
     ],
     "category": null,
     "description": "Vocal Mixを担当",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/V34__YlEt18",
+    "niconico": "https://www.nicovideo.jp/watch/sm43557622",
+    "thumbnail": "https://img.youtube.com/vi/V34__YlEt18/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1361,9 +2033,9 @@
     ],
     "category": null,
     "description": "Vocal Mixを担当",
-    "youtube": null,
-    "niconico": null,
-    "thumbnail": null,
+    "youtube": "https://youtu.be/_5mGGH1fdZw",
+    "niconico": "https://www.nicovideo.jp/watch/sm43557937",
+    "thumbnail": "https://img.youtube.com/vi/_5mGGH1fdZw/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1473,9 +2145,9 @@
     ],
     "category": null,
     "description": "",
-    "youtube": null,
+    "youtube": "https://youtu.be/6CBqjFqqpbY",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/6CBqjFqqpbY/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1633,9 +2305,9 @@
     ],
     "category": null,
     "description": "",
-    "youtube": null,
+    "youtube": "https://youtu.be/yTfBP5d-D_I",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/yTfBP5d-D_I/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1713,9 +2385,9 @@
     ],
     "category": null,
     "description": "",
-    "youtube": null,
+    "youtube": "https://youtu.be/rswmCZ-LYjk",
     "niconico": null,
-    "thumbnail": null,
+    "thumbnail": "https://img.youtube.com/vi/rswmCZ-LYjk/hqdefault.jpg",
     "createdAt": null,
     "updatedAt": null
   },
@@ -1872,7 +2544,7 @@
       "自主制作音源"
     ],
     "category": null,
-    "description": "ふえるBGMライブラリ第1弾",
+    "description": "そだつBGMライブラリ第1弾",
     "youtube": null,
     "niconico": null,
     "thumbnail": null,
@@ -1904,7 +2576,7 @@
       "自主制作音源"
     ],
     "category": null,
-    "description": "小演劇などで活動される方々と作詞・歌唱でコラボいただきながら制作した、オムニバスボーカルアルバム",
+    "description": "小演劇で活動される方々に作詞・歌唱を担当いただき\nコラボ制作した、オムニバスボーカルアルバム",
     "youtube": null,
     "niconico": null,
     "thumbnail": null,
@@ -1913,14 +2585,14 @@
   },
   {
     "id": "17dcbfb5-3198-804c-baca-de8b1da78981",
-    "title": "AMAREIS｜leftsong, rightplace",
+    "title": "AMAREIS『leftsong, rightplace』",
     "slug": "17dcbfb5-3198-804c-baca-de8b1da78981",
     "date": "2021-10-31",
     "tags": [
       "自主制作音源"
     ],
     "category": null,
-    "description": "ソロプロジェクトAMAREISによる、ピアノ・アンビエントを基調にした2ndミニアルバム",
+    "description": "ピアノ・アンビエントを基調にしたソロプロジェクトAMAREISの2ndミニアルバム（QRコード付きカード仕様）",
     "youtube": null,
     "niconico": null,
     "thumbnail": null,
@@ -1929,7 +2601,7 @@
   },
   {
     "id": "17dcbfb5-3198-8082-ab73-e548019becde",
-    "title": "AMAREIS 1st mini album『CURRENT』",
+    "title": "AMAREIS『CURRENT』",
     "slug": "17dcbfb5-3198-8082-ab73-e548019becde",
     "date": "2021-04-25",
     "tags": [
