@@ -1,0 +1,795 @@
+---
+interface Project {
+  id: string;
+  title: string;
+  slug: string;
+  date: string | null;
+  tags: string[];
+  category: string | null;
+  description: string;
+  youtube: string | null;
+  niconico: string | null;
+  thumbnail: string | null;
+}
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+
+const tagOrder = ["ボーカル楽曲制作","劇伴/BGM","カバーINST制作","Mix","Key.","コンピ参加","個人リリース","自主制作音源","イベント・ライブ","楽曲制作","編曲"];
+const years = [...new Set(projects.map(p => p.date?.slice(0,4)).filter(Boolean))].sort().reverse() as string[];
+const tags = [...new Set(projects.flatMap(p => p.tags))].sort((a,b)=>{
+  const ia = tagOrder.indexOf(a), ib = tagOrder.indexOf(b);
+  if (ia===-1 && ib===-1) return a.localeCompare(b,"ja");
+  if (ia===-1) return 1; if (ib===-1) return -1; return ia-ib;
+});
+const yearCount = (y:string)=>projects.filter(p=>p.date?.startsWith(y)).length;
+const tagCount = (t:string)=>projects.filter(p=>p.tags.includes(t)).length;
+const byYear = years.map(y=>({year:y, items:projects.map((p,i)=>({p,i})).filter(({p})=>p.date?.startsWith(y))}));
+const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
+---
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet" />
+
+<section class="museum" id="museum" data-mode="gallery" aria-label="Works museum">
+  <div class="m-toolbar">
+    <h1>Works</h1>
+    <span class="m-count" id="m-count">{projects.length} works</span>
+    <label class="m-search">
+      <span class="sr-only">作品を検索</span>
+      <input id="m-search" type="search" placeholder="Search…" autocomplete="off" />
+    </label>
+  </div>
+
+  <div class="m-body">
+    <aside class="m-filters" aria-label="絞り込み">
+      <div class="m-filter-group">
+        <h2>YEAR</h2>
+        <button class="m-year is-active" data-year="">ALL <small>{projects.length}</small></button>
+        {years.map(y=>(
+          <button class="m-year" data-year={y}><span class="m-year-num">{y}</span><small>{yearCount(y)}</small></button>
+        ))}
+      </div>
+      <div class="m-filter-group">
+        <h2>CATEGORY</h2>
+        <button class="m-tag is-active" data-tag="">ALL <small>{projects.length}</small></button>
+        {tags.map(t=>(
+          <button class="m-tag" data-tag={t}>{t}<small>{tagCount(t)}</small></button>
+        ))}
+      </div>
+    </aside>
+
+    <div class="m-stage">
+      <div class="m-panel m-gallery" id="panel-gallery" hidden>
+        <div class="m-canvas" id="m-canvas" aria-label="回廊。ドラッグまたはスクロールで歩き、額をクリックすると近づきます"></div>
+        <div class="m-pill" id="m-pill" hidden></div>
+        <button class="m-gap m-gap-left" id="gap-prev" aria-label="次の作品へ" hidden>←</button>
+        <button class="m-gap m-gap-right" id="gap-next" aria-label="前の作品へ" hidden>→</button>
+        <p class="m-empty" id="gallery-empty" hidden>該当する作品はまだありません</p>
+      </div>
+
+      <div class="m-panel m-list" id="panel-list">
+        <div class="m-zoom" aria-label="表示率">
+          <button id="zoom-out" aria-label="小さく表示">−</button>
+          <input id="zoom-range" type="range" min="150" max="430" step="1" value="285" aria-label="カードの大きさ" />
+          <button id="zoom-in" aria-label="大きく表示">＋</button>
+        </div>
+        <div class="m-grid" id="m-grid">
+          {projects.map((p,i)=>(
+            <article class="m-card" data-index={i} tabindex="0" role="button" aria-label={p.title}>
+              <div class="m-card-thumb">
+                {p.thumbnail
+                  ? <img src={p.thumbnail} alt="" loading="lazy" />
+                  : <span class="m-plate-title">{p.title}</span>}
+              </div>
+              <div class="m-card-info">
+                <div class="m-card-meta"><span>{p.date ?? ""}</span><span>{p.tags.join(" / ")}</span></div>
+                <h3>{p.title}</h3>
+                {p.description && <p>{p.description}</p>}
+              </div>
+            </article>
+          ))}
+        </div>
+        <p class="m-empty" id="list-empty" hidden>該当する作品はまだありません</p>
+      </div>
+
+      <div class="m-panel m-index" id="panel-index" hidden>
+        {byYear.map(({year,items})=>(
+          <section class="m-index-year" data-year-group={year}>
+            <h2>{year}</h2>
+            <ol>
+              {items.map(({p,i})=>(
+                <li><button class="m-index-row" data-index={i}>
+                  <span class="m-index-date">{p.date}</span>
+                  <span class="m-index-title">{p.title}</span>
+                  <span class="m-index-tags">{p.tags.join(" / ")}</span>
+                </button></li>
+              ))}
+            </ol>
+          </section>
+        ))}
+        {noDate.length>0 && (
+          <section class="m-index-year" data-year-group="">
+            <h2>—</h2>
+            <ol>{noDate.map(({p,i})=>(
+              <li><button class="m-index-row" data-index={i}>
+                <span class="m-index-date"></span><span class="m-index-title">{p.title}</span>
+                <span class="m-index-tags">{p.tags.join(" / ")}</span>
+              </button></li>))}
+            </ol>
+          </section>
+        )}
+        <p class="m-empty" id="index-empty" hidden>該当する作品はまだありません</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="m-detail" id="m-detail" hidden role="dialog" aria-modal="false" aria-labelledby="detail-title">
+    <div class="m-detail-backdrop" id="detail-backdrop"></div>
+    <article class="m-detail-card">
+      <button class="m-detail-close" id="detail-close" aria-label="閉じる">×</button>
+      <div class="m-detail-thumb" id="detail-thumb"></div>
+      <div class="m-detail-text">
+        <p class="m-detail-pos" id="detail-pos"></p>
+        <h2 id="detail-title"></h2>
+        <p class="m-detail-meta" id="detail-meta"></p>
+        <p class="m-detail-desc" id="detail-desc"></p>
+        <div class="m-detail-links" id="detail-links"></div>
+        <button class="m-detail-back" id="detail-back"></button>
+      </div>
+    </article>
+  </div>
+
+  <nav class="m-dock" aria-label="館内案内">
+    <button class="m-round" id="dock-prev" aria-label="次の作品へ">←</button>
+    <button class="m-round" id="dock-next" aria-label="前の作品へ">→</button>
+    <div class="m-modes" role="tablist" aria-label="表示モード">
+      <button data-mode-btn="gallery" class="is-active" role="tab" aria-selected="true">GALLERY</button>
+      <button data-mode-btn="list" role="tab" aria-selected="false">LIST</button>
+      <button data-mode-btn="index" role="tab" aria-selected="false">INDEX</button>
+    </div>
+  </nav>
+
+  <script type="application/json" id="museum-data" set:html={JSON.stringify(projects).replace(/</g, "\\u003c")} />
+</section>
+
+<style>
+  .museum{
+    --paper:#f0eee9; --cream:#fff9ec; --ink:#2a2620; --muted:#8a8175;
+    --gold:#c9a45c; --accent:#fc6532; --latin:"Quicksand","Zen Kaku Gothic New",sans-serif;
+    position:relative; width:100vw; margin-left:calc(50% - 50vw);
+    height:calc(100dvh - 78px); min-height:540px;
+    display:flex; flex-direction:column; overflow:hidden;
+    background:linear-gradient(180deg,#f4efe4,#efe7d8);
+    color:var(--ink); font-family:"Zen Kaku Gothic New",sans-serif; letter-spacing:.04em;
+  }
+  .museum .reveal{opacity:1 !important; transform:none !important; transition:none !important;}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+  .m-toolbar{display:flex;align-items:center;gap:1.25rem;padding:.65rem clamp(1rem,4vw,3rem);z-index:30;}
+  .m-toolbar h1{font-family:var(--latin);font-size:1.35rem;font-weight:500;letter-spacing:.28em;margin:0;}
+  .m-count{font-family:var(--latin);font-size:.72rem;letter-spacing:.18em;color:var(--muted);}
+  .m-search{margin-left:auto;}
+  .m-search input{font-family:var(--latin);font-size:.85rem;padding:.42rem 1rem;width:min(220px,42vw);
+    border:1px solid rgba(42,38,32,.35);border-radius:999px;background:transparent;color:var(--ink);outline:none;}
+  .m-search input:focus{border-color:var(--ink);}
+  .m-body{flex:1;min-height:0;display:flex;}
+  .m-filters{width:188px;flex:0 0 188px;padding:.5rem 0 5.5rem clamp(1rem,4vw,3rem);
+    overflow-y:auto;background:transparent;z-index:20;scrollbar-width:none;}
+  .m-filters::-webkit-scrollbar{display:none;}
+  .m-filter-group{margin-bottom:1.6rem;}
+  .m-filter-group h2{font-family:var(--latin);font-size:.68rem;font-weight:600;letter-spacing:.32em;color:var(--muted);margin:0 0 .55rem;}
+  .m-filters button{display:flex;align-items:baseline;gap:.5rem;width:100%;text-align:left;background:none;border:none;
+    padding:.16rem 0;color:rgba(42,38,32,.55);cursor:pointer;font-family:inherit;font-size:.86rem;position:relative;}
+  .m-filters button small{font-family:var(--latin);font-size:.65rem;color:var(--muted);}
+  .m-filters button:hover{color:var(--ink);}
+  .m-filters button.is-active{color:var(--ink);font-weight:700;}
+  .m-filters button.is-active::after{content:"";position:absolute;left:0;bottom:0;width:1.6rem;height:2px;background:var(--accent);}
+  .m-year-num{font-family:var(--latin);font-size:1.55rem;font-weight:500;letter-spacing:.06em;line-height:1.15;}
+  .m-stage{flex:1;min-width:0;position:relative;}
+  .m-panel{position:absolute;inset:0;transition:opacity .18s ease;}
+  .m-panel[hidden]{display:none;}
+  .m-panel.is-fading{opacity:0;}
+  .m-canvas{position:absolute;inset:0;cursor:grab;touch-action:none;}
+  .m-canvas:active{cursor:grabbing;}
+  .m-canvas :global(canvas){display:block;width:100%;height:100%;}
+  .m-pill{position:absolute;z-index:15;pointer-events:none;transform:translate(-50%,-160%);
+    background:#1e1b16;color:#fff9ec;font-size:.72rem;letter-spacing:.14em;padding:.42rem .9rem;border-radius:999px;white-space:nowrap;}
+  .m-gap{position:absolute;top:50%;z-index:16;transform:translate(-50%,-50%);}
+  .m-round,.m-gap{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);
+    background:rgba(255,249,236,.85);color:var(--ink);font-size:1rem;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s;}
+  .m-round:hover,.m-gap:hover{background:var(--ink);color:var(--cream);}
+  .m-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:"Shippori Mincho",serif;}
+  .m-empty[hidden]{display:none;}
+  .m-list,.m-index{overflow-y:auto;padding:.5rem clamp(1rem,4vw,3rem) 6rem .5rem;}
+  .m-zoom{display:flex;align-items:center;gap:.6rem;justify-content:flex-end;margin-bottom:1rem;}
+  .m-zoom button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(42,38,32,.4);background:transparent;cursor:pointer;font-size:1rem;color:var(--ink);}
+  .m-zoom input{width:160px;accent-color:var(--ink);}
+  .m-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--card-w,285px),100%),1fr));gap:1.4rem 1.2rem;}
+  .m-card{cursor:pointer;background:#faf7ef;border-radius:10px;overflow:hidden;
+    box-shadow:0 2px 10px rgba(90,70,40,.08);display:flex;flex-direction:column;}
+  .m-card[hidden]{display:none;}
+  .m-card-thumb{aspect-ratio:16/9;background:#e9e0cd;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto;}
+  .m-card-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .m-plate-title{font-family:"Shippori Mincho",serif;padding:1rem;text-align:center;line-height:1.7;}
+  .m-card-info{height:96px;overflow:hidden;padding:.65rem .8rem;transition:height .25s ease,opacity .25s ease;}
+  .m-card-meta{display:flex;justify-content:space-between;gap:.5rem;font-family:var(--latin);font-size:.66rem;color:var(--muted);letter-spacing:.08em;}
+  .m-card h3{margin:.3rem 0;font-size:.95rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .m-card p{margin:0;font-size:.75rem;line-height:1.55;color:#6d6457;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .m-list[data-density="2"] .m-card-info{height:74px;}
+  .m-list[data-density="2"] .m-card p{display:none;}
+  .m-list[data-density="1"] .m-card-info{height:52px;}
+  .m-list[data-density="1"] .m-card p,.m-list[data-density="1"] .m-card-meta{display:none;}
+  .m-list[data-density="0"] .m-card-info{height:0;padding-top:0;padding-bottom:0;opacity:0;}
+  .m-index-year{margin-bottom:2.2rem;}
+  .m-index-year[hidden]{display:none;}
+  .m-index-year h2{font-family:var(--latin);font-size:2rem;font-weight:500;letter-spacing:.1em;margin:0 0 .4rem;}
+  .m-index-year ol{list-style:none;margin:0;padding:0;}
+  .m-index-row{display:grid;grid-template-columns:7.5rem 1fr auto;gap:1rem;width:100%;text-align:left;
+    background:none;border:none;border-top:1px solid rgba(42,38,32,.16);padding:.55rem .2rem;cursor:pointer;
+    font-family:inherit;color:var(--ink);align-items:baseline;}
+  .m-index-row:hover{background:rgba(255,249,236,.65);}
+  .m-index-row[hidden]{display:none;}
+  .m-index-date{font-family:var(--latin);font-size:.78rem;color:var(--muted);letter-spacing:.08em;}
+  .m-index-title{font-family:"Shippori Mincho",serif;font-size:1rem;}
+  .m-index-tags{font-size:.72rem;color:var(--muted);}
+  .m-dock{position:absolute;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:.7rem;
+    padding:.7rem clamp(1rem,4vw,3rem);pointer-events:none;}
+  .m-dock>*{pointer-events:auto;}
+  .m-modes{margin-left:auto;display:flex;border:1px solid rgba(42,38,32,.35);border-radius:999px;padding:3px;gap:2px;background:rgba(255,249,236,.8);}
+  .m-modes button{font-family:var(--latin);font-size:.68rem;font-weight:600;letter-spacing:.18em;
+    border:none;background:transparent;color:var(--ink);padding:.5rem 1.05rem;border-radius:999px;cursor:pointer;}
+  .m-modes button.is-active{background:var(--ink);color:var(--cream);}
+  .m-detail{position:absolute;left:0;right:0;top:52px;bottom:64px;z-index:35;display:flex;align-items:center;justify-content:center;padding:1rem;}
+  .m-detail[hidden]{display:none;}
+  .m-detail-backdrop{position:absolute;inset:0;background-size:cover;background-position:center;
+    filter:blur(28px) saturate(.85);transform:scale(1.15);opacity:.55;}
+  .m-detail::before{content:"";position:absolute;inset:0;background:rgba(240,238,233,.72);z-index:1;}
+  .m-detail-card{position:relative;z-index:2;width:min(980px,100%);max-height:100%;overflow-y:auto;
+    display:grid;grid-template-columns:1.25fr 1fr;gap:2rem;background:rgba(250,247,239,.94);
+    border-radius:14px;padding:clamp(1.2rem,3vw,2.4rem);box-shadow:0 18px 50px rgba(70,55,30,.18);}
+  .m-detail-close{position:absolute;top:.7rem;right:.9rem;border:none;background:none;font-size:1.5rem;cursor:pointer;color:var(--ink);z-index:3;}
+  .m-detail-thumb{aspect-ratio:16/9;background:#e9e0cd;border:6px solid var(--gold);display:flex;align-items:center;justify-content:center;overflow:hidden;align-self:start;}
+  .m-detail-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .m-detail-thumb .m-plate-title{font-size:1.3rem;}
+  .m-detail-pos{font-family:var(--latin);font-size:.72rem;letter-spacing:.22em;color:var(--muted);margin:0;}
+  .m-detail-text h2{font-family:"Shippori Mincho",serif;font-weight:500;font-size:clamp(1.4rem,3vw,2rem);line-height:1.5;margin:.6rem 0;}
+  .m-detail-meta{font-size:.82rem;color:var(--muted);margin:0 0 1rem;}
+  .m-detail-desc{white-space:pre-line;line-height:1.9;font-size:.92rem;}
+  .m-detail-links{display:flex;gap:.6rem;margin:1.2rem 0;flex-wrap:wrap;}
+  .m-detail-links a{font-family:var(--latin);font-size:.75rem;letter-spacing:.14em;color:var(--ink);
+    border:1px solid var(--ink);border-radius:999px;padding:.45rem 1.1rem;text-decoration:none;}
+  .m-detail-links a:hover{background:var(--ink);color:var(--cream);}
+  .m-detail-back{background:none;border:none;border-bottom:1px solid var(--ink);padding:.2rem 0;cursor:pointer;font-family:inherit;font-size:.85rem;color:var(--ink);}
+  @media (max-width:760px){
+    .museum{height:calc(100dvh - 68px);min-height:480px;}
+    .m-body{flex-direction:column;}
+    .m-filters{width:auto;flex:0 0 auto;display:flex;gap:1.4rem;overflow-x:auto;overflow-y:hidden;
+      padding:.2rem 1rem .6rem;}
+    .m-filter-group{display:flex;align-items:baseline;gap:.8rem;margin:0;flex:0 0 auto;}
+    .m-filters button{width:auto;white-space:nowrap;}
+    .m-year-num{font-size:1.05rem;}
+    .m-detail-card{grid-template-columns:1fr;gap:1.2rem;}
+    .m-index-row{grid-template-columns:5.6rem 1fr;}
+    .m-index-tags{display:none;}
+    .m-count{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .m-panel,.m-card-info{transition:none;}
+  }
+</style>
+
+<script>
+  import * as THREE from "three";
+
+  const root = document.getElementById("museum");
+  const projects = JSON.parse(document.getElementById("museum-data").textContent);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s) => root.querySelector(s);
+  const $$ = (s) => [...root.querySelectorAll(s)];
+
+  const state = {
+    mode: "gallery", year: "", tag: "", query: "",
+    filtered: projects.map((_, i) => i),
+    focusPos: null, detailPos: null, openedFrom: "gallery",
+  };
+
+  function computeFiltered() {
+    const q = state.query.trim().toLowerCase();
+    state.filtered = projects.map((p, i) => i).filter((i) => {
+      const p = projects[i];
+      if (state.year && !p.date?.startsWith(state.year)) return false;
+      if (state.tag && !p.tags.includes(state.tag)) return false;
+      if (q && !(p.title + " " + (p.description || "") + " " + p.tags.join(" ")).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    $("#m-count").textContent = `${state.filtered.length} / ${projects.length} works`;
+  }
+
+  /* ---------- crossfade filter transitions ---------- */
+  let fadeToken = 0;
+  function applyFilter() {
+    computeFiltered();
+    state.focusPos = null;
+    hideGapButtons();
+    const token = ++fadeToken;
+    const panels = [$("#panel-list"), $("#panel-index")];
+    panels.forEach((el) => el.classList.add("is-fading"));
+    galleryFadeTarget = 0;
+    galleryPendingRebuild = true;
+    setTimeout(() => {
+      if (token !== fadeToken) return;
+      syncListIndex();
+      panels.forEach((el) => el.classList.remove("is-fading"));
+    }, reduced ? 0 : 190);
+  }
+  function syncListIndex() {
+    const set = new Set(state.filtered);
+    $$(".m-card").forEach((c) => (c.hidden = !set.has(+c.dataset.index)));
+    $$(".m-index-row").forEach((r) => (r.hidden = !set.has(+r.dataset.index)));
+    $$(".m-index-year").forEach((g) => {
+      g.hidden = ![...g.querySelectorAll(".m-index-row")].some((r) => !r.hidden);
+    });
+    $("#list-empty").hidden = state.filtered.length > 0;
+    $("#index-empty").hidden = state.filtered.length > 0;
+    $("#gallery-empty").hidden = state.filtered.length > 0;
+  }
+
+  $$(".m-year").forEach((b) => b.addEventListener("click", () => {
+    $$(".m-year").forEach((x) => x.classList.toggle("is-active", x === b));
+    state.year = b.dataset.year; applyFilter();
+  }));
+  $$(".m-tag").forEach((b) => b.addEventListener("click", () => {
+    $$(".m-tag").forEach((x) => x.classList.toggle("is-active", x === b));
+    state.tag = b.dataset.tag; applyFilter();
+  }));
+  let searchTimer;
+  $("#m-search").addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { state.query = e.target.value; applyFilter(); }, 160);
+  });
+
+  /* ---------- mode switching ---------- */
+  function setMode(mode) {
+    state.mode = mode;
+    root.dataset.mode = mode;
+    ["gallery", "list", "index"].forEach((m) => {
+      document.getElementById("panel-" + m).hidden = m !== mode;
+    });
+    $$("[data-mode-btn]").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.modeBtn === mode);
+      b.setAttribute("aria-selected", String(b.dataset.modeBtn === mode));
+    });
+    if (mode === "gallery") resizeGallery();
+  }
+  $$("[data-mode-btn]").forEach((b) => b.addEventListener("click", () => {
+    closeDetail(false);
+    setMode(b.dataset.modeBtn);
+  }));
+
+  /* ---------- LIST zoom (interruptible) ---------- */
+  const listPanel = $("#panel-list");
+  let zoomTarget = 285, zoomCurrent = 285, zoomRaf = null;
+  function zoomLoop() {
+    zoomCurrent += (zoomTarget - zoomCurrent) * (reduced ? 1 : 0.16);
+    if (Math.abs(zoomTarget - zoomCurrent) < 0.4) zoomCurrent = zoomTarget;
+    listPanel.style.setProperty("--card-w", zoomCurrent + "px");
+    listPanel.dataset.density = zoomCurrent < 195 ? "0" : zoomCurrent < 245 ? "1" : zoomCurrent < 330 ? "2" : "3";
+    zoomRaf = zoomCurrent !== zoomTarget ? requestAnimationFrame(zoomLoop) : null;
+  }
+  function setZoom(v) {
+    zoomTarget = Math.max(150, Math.min(430, v));
+    $("#zoom-range").value = String(Math.round(zoomTarget));
+    if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomLoop);
+  }
+  $("#zoom-range").addEventListener("input", (e) => setZoom(+e.target.value));
+  $("#zoom-in").addEventListener("click", () => setZoom(zoomTarget + 55));
+  $("#zoom-out").addEventListener("click", () => setZoom(zoomTarget - 55));
+  listPanel.style.setProperty("--card-w", "285px");
+  listPanel.dataset.density = "2";
+
+  /* ---------- detail ---------- */
+  const detail = $("#m-detail");
+  function openDetail(pos, fromMode) {
+    if (!state.filtered.length) return;
+    state.detailPos = ((pos % state.filtered.length) + state.filtered.length) % state.filtered.length;
+    state.openedFrom = fromMode ?? state.mode;
+    renderDetail();
+    detail.hidden = false;
+  }
+  function renderDetail() {
+    const p = projects[state.filtered[state.detailPos]];
+    const thumb = $("#detail-thumb");
+    thumb.innerHTML = p.thumbnail
+      ? `<img src="${p.thumbnail}" alt="">`
+      : `<span class="m-plate-title"></span>`;
+    if (!p.thumbnail) thumb.querySelector(".m-plate-title").textContent = p.title;
+    $("#detail-backdrop").style.backgroundImage = p.thumbnail ? `url(${p.thumbnail})` : "none";
+    $("#detail-pos").textContent = `${state.detailPos + 1} / ${state.filtered.length}`;
+    $("#detail-title").textContent = p.title;
+    $("#detail-meta").textContent = [p.date, p.tags.join(" / ")].filter(Boolean).join("　·　");
+    $("#detail-desc").textContent = p.description || "";
+    const links = $("#detail-links");
+    links.innerHTML = "";
+    [["YouTube", p.youtube], ["NicoNico", p.niconico]].forEach(([label, url]) => {
+      if (!url) return;
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = label;
+      links.appendChild(a);
+    });
+    $("#detail-back").textContent = `${state.openedFrom.toUpperCase()}へ戻る`;
+  }
+  function closeDetail(returnToMode = true) {
+    if (detail.hidden) return;
+    detail.hidden = true;
+    state.detailPos = null;
+    if (returnToMode) setMode(state.openedFrom);
+  }
+  $("#detail-close").addEventListener("click", () => closeDetail(true));
+  $("#detail-back").addEventListener("click", () => closeDetail(true));
+  detail.addEventListener("click", (e) => { if (e.target === detail || e.target.id === "detail-backdrop") closeDetail(true); });
+
+  function stepWork(dir) {
+    // dir: +1 = next work (← key / left button), -1 = previous (→ key / right button)
+    if (!state.filtered.length) return;
+    if (!detail.hidden) {
+      state.detailPos = (state.detailPos + dir + state.filtered.length) % state.filtered.length;
+      renderDetail();
+    } else if (state.mode === "gallery") {
+      if (state.focusPos !== null) focusWork(state.focusPos + dir);
+      else walkTarget -= dir * STEP;
+    }
+  }
+  $("#dock-prev").addEventListener("click", () => stepWork(+1));
+  $("#dock-next").addEventListener("click", () => stepWork(-1));
+  $("#gap-prev").addEventListener("click", () => stepWork(+1));
+  $("#gap-next").addEventListener("click", () => stepWork(-1));
+
+  $$(".m-card").forEach((c) => {
+    const open = () => openDetail(state.filtered.indexOf(+c.dataset.index), "list");
+    c.addEventListener("click", open);
+    c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  });
+  $$(".m-index-row").forEach((r) =>
+    r.addEventListener("click", () => openDetail(state.filtered.indexOf(+r.dataset.index), "index")));
+
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target instanceof HTMLInputElement;
+    if (e.key === "Escape") {
+      if (typing) { e.target.blur(); return; }
+      if (!detail.hidden) closeDetail(true);
+      else if (state.focusPos !== null) unfocus();
+      return;
+    }
+    if (typing) return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); stepWork(+1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); stepWork(-1); }
+  });
+
+  /* ---------- GALLERY (three.js corridor, right wall only) ---------- */
+  const STEP = 0.165;              // fixed angular spacing (filter crossfade keeps geometry)
+  const R_WALL = 18, WALL_H = 6.2;
+  const FRAME_W = 2.3, FRAME_H = FRAME_W * 9 / 16, FRAME_Y = 2.12;
+  const container = $("#m-canvas");
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  container.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xf7efdd);
+  scene.fog = new THREE.Fog(0xf7efdd, 10, 46);
+  const camera = new THREE.PerspectiveCamera(56, 1, 0.05, 100);
+
+  function gradientTexture(stops, w = 4, h = 256) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    stops.forEach(([o, col]) => grad.addColorStop(o, col));
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  // outer (right) wall only — no inner/left wall in frame
+  const wall = new THREE.Mesh(
+    new THREE.CylinderGeometry(R_WALL, R_WALL, WALL_H, 160, 1, true),
+    new THREE.MeshBasicMaterial({
+      map: gradientTexture([[0,"#e8dcc2"],[0.25,"#fbf3e0"],[0.62,"#fbf3e0"],[0.88,"#f3e7cf"],[1,"#e6d5b4"]]),
+      side: THREE.BackSide,
+    }));
+  wall.position.y = WALL_H / 2;
+  scene.add(wall);
+  const floorTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(256,256,60,256,256,256);
+    grad.addColorStop(0,"#e3cda4"); grad.addColorStop(0.6,"#eedcba"); grad.addColorStop(1,"#e8d3ac");
+    g.fillStyle = grad; g.fillRect(0,0,512,512);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(R_WALL, 96),
+    new THREE.MeshBasicMaterial({ map: floorTex }));
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+  const ceiling = new THREE.Mesh(new THREE.CircleGeometry(R_WALL, 96),
+    new THREE.MeshBasicMaterial({ color: 0xfaf1de, side: THREE.BackSide }));
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = WALL_H;
+  scene.add(ceiling);
+
+  function wrapText(g, text, x, y, maxW, lineH, maxLines) {
+    const chars = [...text]; let line = "", lines = 0;
+    for (const ch of chars) {
+      if (g.measureText(line + ch).width > maxW && line) {
+        g.fillText(line, x, y); y += lineH; line = ch; lines++;
+        if (lines >= maxLines) return y;
+      } else line += ch;
+    }
+    if (line) g.fillText(line, x, y);
+    return y + lineH;
+  }
+  function captionTexture(p) {
+    const c = document.createElement("canvas"); c.width = 760; c.height = 330;
+    const g = c.getContext("2d");
+    g.fillStyle = "#3a352c"; g.textBaseline = "top";
+    g.font = "500 44px 'Shippori Mincho', serif";
+    let y = wrapText(g, p.title, 6, 8, 740, 56, 3);
+    g.font = "400 30px Quicksand, sans-serif"; g.fillStyle = "rgba(58,53,44,.72)";
+    wrapText(g, [p.date, p.tags.join(" / ")].filter(Boolean).join("  ·  "), 6, y + 10, 740, 40, 2);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  function plateTexture(p) {
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 576;
+    const g = c.getContext("2d");
+    g.fillStyle = "#f6efdd"; g.fillRect(0, 0, 1024, 576);
+    g.strokeStyle = "rgba(160,130,80,.5)"; g.lineWidth = 3; g.strokeRect(28, 28, 968, 520);
+    g.fillStyle = "#3a352c"; g.textAlign = "center";
+    g.font = "500 54px 'Shippori Mincho', serif";
+    wrapText(g, p.title, 512, 210, 840, 74, 3);
+    g.font = "400 32px Quicksand, sans-serif"; g.fillStyle = "rgba(58,53,44,.65)";
+    g.fillText([p.date, p.tags.join(" / ")].filter(Boolean).join("  ·  "), 512, 470);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+
+  const texLoader = new THREE.TextureLoader();
+  texLoader.setCrossOrigin("anonymous");
+  let frameGroup = new THREE.Group();
+  scene.add(frameGroup);
+  let frames = [];           // {group, plane, mats, pos, angle, thumbState}
+  let galleryFade = 1, galleryFadeTarget = 1, galleryPendingRebuild = false;
+
+  function disposeFrames() {
+    frames.forEach((f) => f.mats.forEach((m) => { m.map?.dispose(); m.dispose(); }));
+    frameGroup.clear();
+    frames = [];
+  }
+  function buildFrames() {
+    disposeFrames();
+    const baseAngle = pose.th + STEP * 0.8;
+    state.filtered.forEach((projIdx, pos) => {
+      const p = projects[projIdx];
+      const angle = baseAngle - pos * STEP;
+      const group = new THREE.Group();
+      group.position.set(Math.cos(angle) * (R_WALL - 0.06), 0, Math.sin(angle) * (R_WALL - 0.06));
+      group.lookAt(0, 0, 0);
+      const mats = [];
+      const mat = (opts) => { const m = new THREE.MeshBasicMaterial({ transparent: true, ...opts }); mats.push(m); return m; };
+      // soft shadow
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(FRAME_W * 1.14, FRAME_H * 1.22),
+        mat({ color: 0x8a6f42, opacity: 0.16, depthWrite: false }));
+      shadow.position.set(0.05, FRAME_Y - 0.07, 0.012);
+      group.add(shadow);
+      // matte gold frame
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(FRAME_W + 0.09, FRAME_H + 0.09, 0.055),
+        mat({ color: 0xc9a45c }));
+      frame.position.set(0, FRAME_Y, 0.04);
+      group.add(frame);
+      // artwork plane (plate until thumbnail loads)
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(FRAME_W, FRAME_H),
+        mat({ map: plateTexture(p) }));
+      plane.position.set(0, FRAME_Y, 0.075);
+      plane.userData.pos = pos;
+      group.add(plane);
+      // caption under frame, left aligned, full text
+      const capW = FRAME_W, capH = capW * 330 / 760;
+      const caption = new THREE.Mesh(new THREE.PlaneGeometry(capW, capH),
+        mat({ map: captionTexture(p), depthWrite: false }));
+      caption.position.set(0, FRAME_Y - FRAME_H / 2 - capH / 2 - 0.14, 0.03);
+      group.add(caption);
+      frameGroup.add(group);
+      frames.push({ group, plane, mats, pos, angle, projIdx, thumbState: p.thumbnail ? "idle" : "none" });
+    });
+  }
+  function loadThumb(f) {
+    if (f.thumbState !== "idle") return;
+    f.thumbState = "loading";
+    texLoader.load(projects[f.projIdx].thumbnail, (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      f.plane.material.map?.dispose();
+      f.plane.material.map = tex;
+      f.plane.material.needsUpdate = true;
+      f.thumbState = "done";
+    }, undefined, () => { f.thumbState = "failed"; });
+  }
+
+  /* camera pose model: (th, r, yaw, y, pitch) */
+  const WALK = { r: 15.0, yaw: 0.40, y: 1.86, pitch: -0.10 };
+  let pose = { th: 0, ...WALK };
+  let walkTarget = pose.th;
+  let glide = null;
+  const easeOut = (n) => (t) => 1 - Math.pow(1 - t, n);
+  function glideTo(target, dur = 0.95) {
+    if (reduced) { pose = { ...target }; walkTarget = target.th; glide = null; return; }
+    const from = { ...pose };
+    let dTh = target.th - from.th;
+    while (dTh > Math.PI) dTh -= 2 * Math.PI;
+    while (dTh < -Math.PI) dTh += 2 * Math.PI;
+    glide = { from, to: { ...target, th: from.th + dTh }, start: performance.now(), dur: dur * 1000 };
+    walkTarget = glide.to.th;
+  }
+  function focusPose(pos) {
+    const f = frames[pos];
+    return { th: f.angle, r: R_WALL - 4.5, yaw: Math.PI / 2, y: 1.80, pitch: -0.05 };
+  }
+  function focusWork(pos) {
+    if (!frames.length) return;
+    pos = ((pos % frames.length) + frames.length) % frames.length;
+    state.focusPos = pos;
+    glideTo(focusPose(pos));
+    updateGapButtons();
+  }
+  function unfocus() {
+    const th = state.focusPos !== null && frames[state.focusPos] ? frames[state.focusPos].angle : pose.th;
+    state.focusPos = null;
+    hideGapButtons();
+    glideTo({ th, ...WALK });
+  }
+  function hideGapButtons() { $("#gap-prev").hidden = true; $("#gap-next").hidden = true; }
+  function updateGapButtons() {
+    const pos = state.focusPos;
+    $("#gap-prev").hidden = pos === null || pos >= frames.length - 1;
+    $("#gap-next").hidden = pos === null || pos <= 0;
+  }
+
+  /* walking input */
+  let drag = null;
+  container.addEventListener("pointerdown", (e) => {
+    drag = { x: e.clientX, y: e.clientY, th: walkTarget, moved: false };
+    container.setPointerCapture(e.pointerId);
+  });
+  container.addEventListener("pointermove", (e) => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 6) {
+        if (!drag.moved && state.focusPos !== null) unfocus();
+        drag.moved = true;
+        walkTarget = drag.th + (Math.abs(dx) > Math.abs(dy) ? dx : dy) * 0.0022;
+        glide = null;
+      }
+    }
+    hover(e);
+  });
+  container.addEventListener("pointerup", (e) => {
+    const wasDrag = drag?.moved;
+    drag = null;
+    if (!wasDrag) clickFrame(e);
+  });
+  container.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (state.focusPos !== null) { unfocus(); return; }
+    const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    walkTarget -= d * 0.0016;
+    glide = null;
+  }, { passive: false });
+
+  const raycaster = new THREE.Raycaster();
+  function pick(e) {
+    const rect = container.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(frames.filter(f => f.group.visible).map(f => f.plane));
+    return hits.length ? hits[0].object.userData.pos : null;
+  }
+  function clickFrame(e) {
+    const pos = pick(e);
+    if (pos === null) { if (state.focusPos !== null) unfocus(); return; }
+    if (state.focusPos === pos) openDetail(pos, "gallery");
+    else focusWork(pos);
+  }
+  const pill = $("#m-pill");
+  function hover(e) {
+    if (drag?.moved) { pill.hidden = true; return; }
+    const pos = pick(e);
+    if (pos === null) { pill.hidden = true; container.style.cursor = "grab"; return; }
+    const rect = container.getBoundingClientRect();
+    pill.textContent = state.focusPos === pos ? "作品を開く" : projects[state.filtered[pos]].title;
+    pill.style.left = (e.clientX - rect.left) + "px";
+    pill.style.top = (e.clientY - rect.top) + "px";
+    pill.hidden = false;
+    container.style.cursor = "pointer";
+  }
+  container.addEventListener("pointerleave", () => (pill.hidden = true));
+
+  function resizeGallery() {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.fov = w >= h ? 56 : 70;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resizeGallery).observe(container);
+  resizeGallery();
+
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (state.mode !== "gallery" && detail.hidden) return;
+    // crossfade state machine (camera/angle unchanged)
+    galleryFade += (galleryFadeTarget - galleryFade) * (reduced ? 1 : 1 - Math.exp(-dt / 0.09));
+    if (galleryPendingRebuild && galleryFade < 0.03) {
+      buildFrames();
+      galleryPendingRebuild = false;
+      galleryFadeTarget = 1;
+      if (state.focusPos !== null) state.focusPos = null;
+    }
+    if (glide) {
+      const t = Math.min((performance.now() - glide.start) / glide.dur, 1);
+      pose.th = glide.from.th + (glide.to.th - glide.from.th) * easeOut(4)(t);
+      pose.yaw = glide.from.yaw + (glide.to.yaw - glide.from.yaw) * easeOut(2)(t);
+      for (const k of ["r", "y", "pitch"])
+        pose[k] = glide.from[k] + (glide.to[k] - glide.from[k]) * easeOut(3)(t);
+      if (t >= 1) glide = null;
+    } else if (state.focusPos === null) {
+      pose.th += (walkTarget - pose.th) * (reduced ? 1 : 1 - Math.exp(-dt / 0.36));
+      pose.r += (WALK.r - pose.r) * 0.08;
+      pose.yaw += (WALK.yaw - pose.yaw) * 0.08;
+      pose.y += (WALK.y - pose.y) * 0.08;
+      pose.pitch += (WALK.pitch - pose.pitch) * 0.08;
+    }
+    const pos = new THREE.Vector3(Math.cos(pose.th) * pose.r, pose.y, Math.sin(pose.th) * pose.r);
+    const tangent = new THREE.Vector3(Math.sin(pose.th), 0, -Math.cos(pose.th));
+    const normal = new THREE.Vector3(Math.cos(pose.th), 0, Math.sin(pose.th));
+    const dir = tangent.multiplyScalar(Math.cos(pose.yaw)).add(normal.multiplyScalar(Math.sin(pose.yaw)));
+    camera.position.copy(pos);
+    camera.lookAt(pos.clone().add(dir).add(new THREE.Vector3(0, pose.pitch, 0)));
+    // visibility + lazy thumbnails + fade
+    for (const f of frames) {
+      let d = Math.abs(f.angle - pose.th) % (2 * Math.PI);
+      if (d > Math.PI) d = 2 * Math.PI - d;
+      f.group.visible = d < 1.5;
+      if (f.group.visible) {
+        if (d < 1.15) loadThumb(f);
+        f.mats.forEach((m) => {
+          const base = m === f.mats[0] ? 0.16 : 1;
+          m.opacity = base * galleryFade;
+        });
+      }
+    }
+    // gap buttons sit between center frame and neighbours
+    if (state.focusPos !== null && frames[state.focusPos]) {
+      const f = frames[state.focusPos];
+      const proj = (lx) => {
+        const v = new THREE.Vector3(lx, FRAME_Y, 0.1);
+        f.group.localToWorld(v); v.project(camera);
+        return (v.x * 0.5 + 0.5) * container.clientWidth;
+      };
+      const leftEdge = proj(FRAME_W / 2), rightEdge = proj(-FRAME_W / 2);
+      const lo = Math.min(leftEdge, rightEdge), hi = Math.max(leftEdge, rightEdge);
+      $("#gap-prev").style.left = (lo / 2) + "px";
+      $("#gap-next").style.left = ((hi + container.clientWidth) / 2) + "px";
+    }
+    renderer.render(scene, camera);
+  }
+  computeFiltered();
+  syncListIndex();
+  buildFrames();
+  setMode("gallery");
+  animate();
+</script>
