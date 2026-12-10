@@ -287,12 +287,23 @@ const monthDay = (d:string|null)=>d ? d.slice(5).replace("-",".") : "";
   .m-index-head-count{font-family:var(--latin);font-size:.68rem;font-weight:500;letter-spacing:.3em;color:var(--muted);white-space:nowrap;}
   .m-index-year{display:grid;grid-template-columns:9.5rem 1fr;gap:0 2.2rem;margin-bottom:3.4rem;}
   .m-index-year[hidden]{display:none;}
-  .m-index-year h2{font-family:var(--latin);font-size:1.85rem;font-weight:500;letter-spacing:.05em;line-height:1.2;margin:.55rem 0 0;}
+  /* Year numeral sticks within its section while that year's rows
+     scroll past, then releases at the section end so the next year
+     takes over. The INDEX panel is the scroll container; the
+     toolbar sits outside it, so a small top offset is enough. */
+  .m-index-year h2{font-family:var(--latin);font-size:1.85rem;font-weight:500;letter-spacing:.05em;line-height:1.2;margin:.55rem 0 0;
+    position:sticky;top:.85rem;align-self:start;}
   .m-index-year ol{list-style:none;margin:0;padding:0;min-width:0;}
   .m-index-row{display:grid;grid-template-columns:3.5rem 1fr auto;gap:0 1.1rem;width:100%;text-align:left;
     background:none;border:none;border-top:1px solid rgba(42,38,32,.16);padding:1.05rem .2rem;cursor:pointer;
     font-family:inherit;color:var(--ink);align-items:baseline;}
+  /* Only the latest year's first row drops its top rule (it sits
+     right under the header rule); other years keep theirs.
+     syncListIndex marks that row so filtering moves the treatment
+     to whichever year is currently latest. */
   .m-index-year li:first-child .m-index-row{border-top-color:rgba(42,38,32,.28);}
+  .m-index-year:first-of-type li:first-child .m-index-row,
+  .m-index-year li .m-index-row.is-first-visible{border-top-color:transparent;}
   .m-index-row:hover{background:rgba(255,249,236,.65);}
   .m-index-row[hidden]{display:none;}
   .m-index-date{font-family:var(--latin);font-size:.8rem;font-weight:600;color:var(--accent);letter-spacing:.1em;white-space:nowrap;}
@@ -397,8 +408,9 @@ const monthDay = (d:string|null)=>d ? d.slice(5).replace("-",".") : "";
     .m-index-head{margin-bottom:1.6rem;}
     .m-index-head-title{font-size:.68rem;letter-spacing:.3em;}
     .m-index-head-count{font-size:.6rem;letter-spacing:.18em;}
-    .m-index-year{grid-template-columns:1fr;gap:0;margin-bottom:2.4rem;}
-    .m-index-year h2{font-size:1.4rem;margin:0 0 .5rem;}
+    .m-index-year{display:block;margin-bottom:2.4rem;}
+    .m-index-year h2{font-size:1.4rem;margin:0 0 .5rem;top:.35rem;z-index:5;padding:.3rem 0 .5rem;
+      background:linear-gradient(180deg,rgba(244,239,228,.97) 55%,rgba(244,239,228,0));}
     .m-index-row{grid-template-columns:3.2rem 1fr;gap:0 .9rem;padding:.9rem .2rem;}
     .m-index-tags{display:none;}
     .m-count{display:none;}
@@ -469,8 +481,16 @@ const monthDay = (d:string|null)=>d ? d.slice(5).replace("-",".") : "";
     const set = new Set(state.filtered);
     $$(".m-card").forEach((c) => (c.hidden = !set.has(+c.dataset.index)));
     $$(".m-index-row").forEach((r) => (r.hidden = !set.has(+r.dataset.index)));
+    let latestYear = true;
     $$(".m-index-year").forEach((g) => {
-      g.hidden = ![...g.querySelectorAll(".m-index-row")].some((r) => !r.hidden);
+      const rows = [...g.querySelectorAll(".m-index-row")];
+      g.hidden = !rows.some((r) => !r.hidden);
+      let first = true;
+      rows.forEach((r) => {
+        r.classList.toggle("is-first-visible", latestYear && first && !r.hidden);
+        if (!r.hidden) first = false;
+      });
+      if (!g.hidden) latestYear = false;
     });
     $("#list-empty").hidden = state.filtered.length > 0;
     $("#index-empty").hidden = state.filtered.length > 0;
