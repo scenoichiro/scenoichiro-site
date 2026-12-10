@@ -522,12 +522,13 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf7efdd);
   // Atmospheric haze into the far (left) depth of the corridor. The
-  // reference 10–46m range was too weak at this camera geometry: the
-  // nearest frames sit 4.6–8.2m away and even 8 frames ahead is only
-  // ~20m, so distant frames barely faded. 7.5–28m keeps the first
-  // three frames clear (0–13% fog) while frames 5+ ahead melt into
-  // the cream background (33% at 5, 61% at 8, 91% at 12).
-  scene.fog = new THREE.Fog(0xf7efdd, 7.5, 28);
+  // reference 10–46m range was far too weak at this camera geometry,
+  // and 7.5–28m still read as barely-there on a real screen. 6–19m
+  // keeps the nearest two frames clear (0–2% fog, captions readable),
+  // then melts the depth away: 17% at 2 frames ahead, 48% at 4,
+  // 78% at 6, fully dissolved into the cream background by 8.
+  // Stage-1 focus (~2.5m, neighbours ~3.5m) is unaffected.
+  scene.fog = new THREE.Fog(0xf7efdd, 6, 19);
   const camera = new THREE.PerspectiveCamera(56, 1, 0.05, 100);
 
   function gradientTexture(stops, w = 4, h = 256) {
@@ -852,18 +853,55 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
         });
       }
     }
-    // gap buttons sit between center frame and neighbours
+    // Gap buttons sit in the whitespace between the centre frame and
+    // its neighbours. Position them at the midpoint of the actual
+    // projected gap (neighbour's inner edge ↔ centre frame's edge),
+    // not halfway to the screen edge — the neighbour occupies that
+    // outer space, so the old placement overlapped its thumbnail.
     if (state.focusPos !== null && frames[state.focusPos]) {
-      const f = frames[state.focusPos];
-      const proj = (lx) => {
-        const v = new THREE.Vector3(lx, FRAME_Y, 0.1);
-        f.group.localToWorld(v); v.project(camera);
-        return (v.x * 0.5 + 0.5) * container.clientWidth;
+      camera.updateMatrixWorld();
+      const W = container.clientWidth, H = container.clientHeight;
+      const BTN = 44, MARGIN = 10;
+      // projected screen-space bounds of a frame's outer gold edge
+      const frameBounds = (fr) => {
+        if (!fr) return null;
+        const half = (FRAME_W + 0.09) / 2;
+        const pts = [[-half, FRAME_Y], [half, FRAME_Y]].map(([lx, ly]) => {
+          const v = new THREE.Vector3(lx, ly, 0.1);
+          fr.group.localToWorld(v); v.project(camera);
+          return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };
+        });
+        return {
+          lo: Math.min(pts[0].x, pts[1].x),
+          hi: Math.max(pts[0].x, pts[1].x),
+          cy: (pts[0].y + pts[1].y) / 2,
+        };
       };
-      const leftEdge = proj(FRAME_W / 2), rightEdge = proj(-FRAME_W / 2);
-      const lo = Math.min(leftEdge, rightEdge), hi = Math.max(leftEdge, rightEdge);
-      $("#gap-prev").style.left = (lo / 2) + "px";
-      $("#gap-next").style.left = ((hi + container.clientWidth) / 2) + "px";
+      const c = frameBounds(frames[state.focusPos]);
+      // left button (←, next work) neighbours frames[pos + 1] on the
+      // left; right button (→, previous work) frames[pos - 1].
+      const place = (btn, neighbour, side) => {
+        if (btn.hidden) return;
+        const n = frameBounds(neighbour);
+        let x;
+        if (side < 0) {
+          // gap between neighbour's right edge and centre's left edge;
+          // if the neighbour is off-screen, use the margin beside the
+          // centre frame instead
+          const gapLo = n && n.hi > 0 ? n.hi : 0;
+          x = (gapLo + c.lo) / 2;
+          if (x + BTN / 2 > c.lo - MARGIN) x = c.lo - MARGIN - BTN / 2;
+        } else {
+          const gapHi = n && n.lo < W ? n.lo : W;
+          x = (c.hi + gapHi) / 2;
+          if (x - BTN / 2 < c.hi + MARGIN) x = c.hi + MARGIN + BTN / 2;
+        }
+        x = Math.max(BTN / 2 + 6, Math.min(W - BTN / 2 - 6, x));
+        btn.style.left = x + "px";
+        btn.style.top = c.cy + "px";
+      };
+      place($("#gap-prev"), frames[state.focusPos + 1], -1);
+      place($("#gap-next"), frames[state.focusPos - 1], +1);
     }
     renderer.render(scene, camera);
   }
