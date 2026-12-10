@@ -217,7 +217,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   .m-filters button:hover{color:var(--ink);}
   .m-filters button.is-active{color:var(--ink);font-weight:700;}
   .m-filters button.is-active::after{content:"";position:absolute;left:0;bottom:0;width:1.6rem;height:2px;background:var(--accent);}
-  .m-year-num{font-family:var(--latin);font-size:1.55rem;font-weight:500;letter-spacing:.06em;line-height:1.15;}
+  .m-year-num{font-family:var(--latin);font-size:1.15rem;font-weight:500;letter-spacing:.06em;line-height:1.15;}
   .m-stage{position:absolute;inset:0;min-width:0;}
   .m-panel{position:absolute;inset:0;transition:opacity .18s ease;}
   .m-panel[hidden]{display:none;}
@@ -274,10 +274,10 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   .m-index-title{font-family:"Shippori Mincho",serif;font-size:1rem;line-height:1.5;}
   .m-index-desc{font-size:.78rem;line-height:1.85;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;}
   .m-index-tags{font-size:.72rem;color:var(--muted);white-space:nowrap;}
-  .m-dock{position:absolute;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:.7rem;
+  .m-dock{position:absolute;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:flex-end;gap:.7rem;
     padding:.7rem clamp(1rem,4vw,3rem);pointer-events:none;}
   .m-dock>*{pointer-events:auto;}
-  .m-modes{margin-left:auto;display:flex;border:1px solid rgba(42,38,32,.35);border-radius:999px;padding:3px;gap:2px;background:rgba(255,249,236,.8);}
+  .m-modes{display:flex;border:1px solid rgba(42,38,32,.35);border-radius:999px;padding:3px;gap:2px;background:rgba(255,249,236,.8);}
   .m-modes button{font-family:var(--latin);font-size:.68rem;font-weight:600;letter-spacing:.18em;
     border:none;background:transparent;color:var(--ink);padding:.5rem 1.05rem;border-radius:999px;cursor:pointer;}
   .m-modes button.is-active{background:var(--ink);color:var(--cream);}
@@ -348,12 +348,14 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     .m-list,.m-index{padding:.5rem 1rem 6rem;}
     .m-filter-group{display:flex;align-items:baseline;gap:.8rem;margin:0;flex:0 0 auto;width:auto;}
     .m-filters button{width:auto;white-space:nowrap;}
-    .m-year-num{font-size:1.05rem;}
+    .m-year-num{font-size:.95rem;}
     .m-detail{padding:4.2rem .8rem 5.2rem;align-items:start;}
     .m-detail-card{grid-template-columns:1fr;gap:1.2rem;align-items:start;align-content:start;}
     .m-index-row{grid-template-columns:5.6rem 1fr;}
     .m-index-tags{display:none;}
     .m-count{display:none;}
+    .m-dock{gap:.45rem;padding:.6rem .8rem;}
+    .m-modes button{padding:.5rem .7rem;}
   }
   @media (prefers-reduced-motion:reduce){
     .m-panel,.m-card-info{transition:none;}
