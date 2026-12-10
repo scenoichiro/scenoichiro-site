@@ -208,6 +208,10 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   .m-pill{position:absolute;z-index:15;pointer-events:none;transform:translate(-50%,-160%);
     background:#1e1b16;color:#fff9ec;font-size:.72rem;letter-spacing:.14em;padding:.42rem .9rem;border-radius:999px;white-space:nowrap;}
   .m-gap{position:absolute;top:50%;z-index:16;transform:translate(-50%,-50%);}
+  /* gap buttons belong to stage-1 focus only; the shared .m-round/.m-gap
+     display:inline-flex below would otherwise override the hidden attribute
+     and leave them visible while walking */
+  .m-gap[hidden]{display:none;}
   .m-round,.m-gap{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);
     background:rgba(255,249,236,.85);color:var(--ink);font-size:1rem;cursor:pointer;
     display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s;}
@@ -517,7 +521,13 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf7efdd);
-  scene.fog = new THREE.Fog(0xf7efdd, 10, 46);
+  // Atmospheric haze into the far (left) depth of the corridor. The
+  // reference 10–46m range was too weak at this camera geometry: the
+  // nearest frames sit 4.6–8.2m away and even 8 frames ahead is only
+  // ~20m, so distant frames barely faded. 7.5–28m keeps the first
+  // three frames clear (0–13% fog) while frames 5+ ahead melt into
+  // the cream background (33% at 5, 61% at 8, 91% at 12).
+  scene.fog = new THREE.Fog(0xf7efdd, 7.5, 28);
   const camera = new THREE.PerspectiveCamera(56, 1, 0.05, 100);
 
   function gradientTexture(stops, w = 4, h = 256) {
@@ -805,7 +815,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
       walkTarget = clampWalk(walkTarget);
       galleryPendingRebuild = false;
       galleryFadeTarget = 1;
-      if (state.focusPos !== null) state.focusPos = null;
+      if (state.focusPos !== null) { state.focusPos = null; hideGapButtons(); }
     }
     if (glide) {
       const t = Math.min((performance.now() - glide.start) / glide.dur, 1);
