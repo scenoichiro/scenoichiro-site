@@ -223,10 +223,23 @@ const monthDay = (d:string|null)=>d ? d.slice(5).replace("-",".") : "";
      selected item's arrow appears without shifting the label. */
   .m-filters button{display:flex;align-items:baseline;gap:.5rem;width:100%;text-align:left;background:none;border:none;
     padding:.2rem 0 .2rem 1.05rem;color:rgba(42,38,32,.72);cursor:pointer;font-family:inherit;font-size:.84rem;position:relative;
-    transition:color .25s ease;}
-  .m-filters button small{font-family:var(--latin);font-size:.64rem;color:rgba(42,38,32,.5);transition:color .25s ease;}
-  .m-filters button:hover{color:var(--ink);}
+    transition:color .35s cubic-bezier(.22,1,.36,1),padding-left .35s cubic-bezier(.22,1,.36,1);}
+  .m-filters button small{font-family:var(--latin);font-size:.64rem;color:rgba(42,38,32,.5);
+    transition:color .35s cubic-bezier(.22,1,.36,1);}
+  /* Mock filter hover: the label darkens to ink, nudges a few px into
+     the reserved arrow gutter, a faint arrow slides in at the left
+     (paler than the selected item's solid vermilion one) and the
+     count warms toward the accent. The gutter is always reserved,
+     so nothing else in the pane moves. */
+  @media (hover:hover){
+    .m-filters button:not(.is-active):hover{color:var(--ink);padding-left:1.24rem;}
+    .m-filters button:not(.is-active):hover small{color:rgba(252,101,50,.78);}
+    .m-filters button:not(.is-active):hover::before{opacity:.45;transform:translate(0,-54%);}
+  }
   .m-filters button:focus-visible{outline:1.5px solid rgba(42,38,32,.55);outline-offset:2px;color:var(--ink);}
+  .m-filters button:not(.is-active):focus-visible{padding-left:1.24rem;}
+  .m-filters button:not(.is-active):focus-visible small{color:rgba(252,101,50,.78);}
+  .m-filters button:not(.is-active):focus-visible::before{opacity:.45;transform:translate(0,-54%);}
   /* Selected filter: small arrow to the left of the item instead of
      an underline, count picked out in the vermilion accent. */
   .m-filters button::before{content:"\2192";position:absolute;left:0;top:50%;
@@ -485,6 +498,8 @@ const monthDay = (d:string|null)=>d ? d.slice(5).replace("-",".") : "";
     .m-index-row:focus-visible .m-index-date,
     .m-index-row:focus-visible .m-index-main{transform:none;}
     .m-filters button::before{transform:translate(0,-54%);}
+    .m-filters button:not(.is-active):hover,
+    .m-filters button:not(.is-active):focus-visible{padding-left:1.05rem;}
   }
 </style>
 
