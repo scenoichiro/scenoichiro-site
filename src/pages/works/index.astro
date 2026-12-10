@@ -8,7 +8,17 @@ import cache from "../../data/projects-cache.json";
 // Without env (local prototype), fall back to the committed cache so the
 // page still renders the real Works data instead of an empty list.
 const fetched = await getProjects();
-const projects = fetched.length > 0 ? fetched : cache;
+// Notion-fetched rows can have an empty description even when the cache has
+// one; fill blanks from the cache (matched by id, then slug) so INDEX and
+// detail views always show the description text.
+const cacheById = new Map(cache.map((p) => [p.id, p]));
+const cacheBySlug = new Map(cache.map((p) => [p.slug, p]));
+const merged = fetched.map((p) => {
+  if (p.description && p.description.trim()) return p;
+  const hit = cacheById.get(p.id) ?? cacheBySlug.get(p.slug);
+  return hit?.description ? { ...p, description: hit.description } : p;
+});
+const projects = fetched.length > 0 ? merged : cache;
 ---
 
 <Layout title="Works ｜ Sceno Ichiro">

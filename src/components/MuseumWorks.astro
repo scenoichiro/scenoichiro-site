@@ -99,7 +99,10 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
               {items.map(({p,i})=>(
                 <li><button class="m-index-row" data-index={i}>
                   <span class="m-index-date">{p.date}</span>
-                  <span class="m-index-title">{p.title}</span>
+                  <span class="m-index-main">
+                    <span class="m-index-title">{p.title}</span>
+                    {p.description && <span class="m-index-desc">{p.description}</span>}
+                  </span>
                   <span class="m-index-tags">{p.tags.join(" / ")}</span>
                 </button></li>
               ))}
@@ -111,7 +114,11 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
             <h2>—</h2>
             <ol>{noDate.map(({p,i})=>(
               <li><button class="m-index-row" data-index={i}>
-                <span class="m-index-date"></span><span class="m-index-title">{p.title}</span>
+                <span class="m-index-date"></span>
+                <span class="m-index-main">
+                  <span class="m-index-title">{p.title}</span>
+                  {p.description && <span class="m-index-desc">{p.description}</span>}
+                </span>
                 <span class="m-index-tags">{p.tags.join(" / ")}</span>
               </button></li>))}
             </ol>
@@ -219,18 +226,20 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   .m-list[data-density="1"] .m-card-info{height:52px;}
   .m-list[data-density="1"] .m-card p,.m-list[data-density="1"] .m-card-meta{display:none;}
   .m-list[data-density="0"] .m-card-info{height:0;padding-top:0;padding-bottom:0;opacity:0;}
-  .m-index-year{margin-bottom:2.2rem;}
+  .m-index-year{margin-bottom:3.2rem;}
   .m-index-year[hidden]{display:none;}
-  .m-index-year h2{font-family:var(--latin);font-size:2rem;font-weight:500;letter-spacing:.1em;margin:0 0 .4rem;}
+  .m-index-year h2{font-family:var(--latin);font-size:2rem;font-weight:500;letter-spacing:.1em;margin:0 0 .9rem;}
   .m-index-year ol{list-style:none;margin:0;padding:0;}
   .m-index-row{display:grid;grid-template-columns:7.5rem 1fr auto;gap:1rem;width:100%;text-align:left;
-    background:none;border:none;border-top:1px solid rgba(42,38,32,.16);padding:.55rem .2rem;cursor:pointer;
+    background:none;border:none;border-top:1px solid rgba(42,38,32,.16);padding:.9rem .2rem;cursor:pointer;
     font-family:inherit;color:var(--ink);align-items:baseline;}
   .m-index-row:hover{background:rgba(255,249,236,.65);}
   .m-index-row[hidden]{display:none;}
   .m-index-date{font-family:var(--latin);font-size:.78rem;color:var(--muted);letter-spacing:.08em;}
-  .m-index-title{font-family:"Shippori Mincho",serif;font-size:1rem;}
-  .m-index-tags{font-size:.72rem;color:var(--muted);}
+  .m-index-main{display:flex;flex-direction:column;gap:.32rem;min-width:0;}
+  .m-index-title{font-family:"Shippori Mincho",serif;font-size:1rem;line-height:1.5;}
+  .m-index-desc{font-size:.78rem;line-height:1.85;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;}
+  .m-index-tags{font-size:.72rem;color:var(--muted);white-space:nowrap;}
   .m-dock{position:absolute;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:.7rem;
     padding:.7rem clamp(1rem,4vw,3rem);pointer-events:none;}
   .m-dock>*{pointer-events:auto;}
@@ -435,7 +444,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
       renderDetail();
     } else if (state.mode === "gallery") {
       if (state.focusPos !== null) focusWork(state.focusPos + dir);
-      else walkTarget -= dir * STEP;
+      else walkTarget = clampWalk(walkTarget - dir * STEP);
     }
   }
   $("#dock-prev").addEventListener("click", () => stepWork(+1));
@@ -465,9 +474,15 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   });
 
   /* ---------- GALLERY (three.js corridor, right wall only) ---------- */
-  const STEP = 0.165;              // fixed angular spacing (filter crossfade keeps geometry)
-  const R_WALL = 18, WALL_H = 6.2;
-  const FRAME_W = 2.3, FRAME_H = FRAME_W * 9 / 16, FRAME_Y = 2.12;
+  // Fixed-radius ring, but only a window of frames around the current
+  // walking position is ever visible. With 163 works the full set wraps
+  // the circle several times; showing all of them stacked frames and
+  // captions on top of each other. Visibility is by index offset from
+  // the walking position, so spacing never overlaps at any count.
+  const R_WALL = 18, WALL_H = 5.6;
+  const FRAME_W = 1.75, FRAME_H = FRAME_W * 9 / 16, FRAME_Y = 2.0;
+  const STEP = 2.5 / R_WALL;       // 2.5m arc spacing between frame centres
+  const AHEAD = 3.4 / R_WALL;      // first frame sits 3.4m ahead of camera
   const container = $("#m-canvas");
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -527,13 +542,13 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     return y + lineH;
   }
   function captionTexture(p) {
-    const c = document.createElement("canvas"); c.width = 760; c.height = 330;
+    const c = document.createElement("canvas"); c.width = 760; c.height = 260;
     const g = c.getContext("2d");
     g.fillStyle = "#3a352c"; g.textBaseline = "top";
-    g.font = "500 44px 'Shippori Mincho', serif";
-    let y = wrapText(g, p.title, 6, 8, 740, 56, 3);
-    g.font = "400 30px Quicksand, sans-serif"; g.fillStyle = "rgba(58,53,44,.72)";
-    wrapText(g, [p.date, p.tags.join(" / ")].filter(Boolean).join("  ·  "), 6, y + 10, 740, 40, 2);
+    g.font = "500 37px 'Shippori Mincho', serif";
+    let y = wrapText(g, p.title, 6, 6, 740, 47, 3);
+    g.font = "400 26px Quicksand, sans-serif"; g.fillStyle = "rgba(58,53,44,.72)";
+    wrapText(g, [p.date, p.tags.join(" / ")].filter(Boolean).join("  ·  "), 6, y + 8, 740, 34, 2);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return t;
@@ -543,11 +558,23 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     const g = c.getContext("2d");
     g.fillStyle = "#f6efdd"; g.fillRect(0, 0, 1024, 576);
     g.strokeStyle = "rgba(160,130,80,.5)"; g.lineWidth = 3; g.strokeRect(28, 28, 968, 520);
-    g.fillStyle = "#3a352c"; g.textAlign = "center";
-    g.font = "500 54px 'Shippori Mincho', serif";
-    wrapText(g, p.title, 512, 210, 840, 74, 3);
-    g.font = "400 32px Quicksand, sans-serif"; g.fillStyle = "rgba(58,53,44,.65)";
-    g.fillText([p.date, p.tags.join(" / ")].filter(Boolean).join("  ·  "), 512, 470);
+    g.fillStyle = "#3a352c"; g.textAlign = "center"; g.textBaseline = "top";
+    // shrink the title until the whole thing fits in three lines
+    let size = 56;
+    const linesAt = (px) => {
+      g.font = `500 ${px}px 'Shippori Mincho', serif`;
+      let n = 1, line = "";
+      for (const ch of [...p.title]) {
+        if (g.measureText(line + ch).width > 840 && line) { n++; line = ch; } else line += ch;
+      }
+      return n;
+    };
+    while (size > 30 && linesAt(size) > 3) size -= 4;
+    g.font = `500 ${size}px 'Shippori Mincho', serif`;
+    const titleH = linesAt(size) * size * 1.35;
+    wrapText(g, p.title, 512, 268 - titleH / 2, 840, size * 1.35, 3);
+    g.font = "400 30px Quicksand, sans-serif"; g.fillStyle = "rgba(58,53,44,.65)";
+    wrapText(g, [p.date, p.tags.join(" / ")].filter(Boolean).join("  ·  "), 512, 462, 880, 38, 2);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return t;
@@ -567,10 +594,9 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   }
   function buildFrames() {
     disposeFrames();
-    const baseAngle = pose.th + STEP * 0.8;
     state.filtered.forEach((projIdx, pos) => {
       const p = projects[projIdx];
-      const angle = baseAngle - pos * STEP;
+      const angle = -AHEAD - pos * STEP;
       const group = new THREE.Group();
       group.position.set(Math.cos(angle) * (R_WALL - 0.06), 0, Math.sin(angle) * (R_WALL - 0.06));
       group.lookAt(0, 0, 0);
@@ -593,7 +619,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
       plane.userData.pos = pos;
       group.add(plane);
       // caption under frame, left aligned, full text
-      const capW = FRAME_W, capH = capW * 330 / 760;
+      const capW = FRAME_W, capH = capW * 260 / 760;
       const caption = new THREE.Mesh(new THREE.PlaneGeometry(capW, capH),
         mat({ map: captionTexture(p), depthWrite: false }));
       caption.position.set(0, FRAME_Y - FRAME_H / 2 - capH / 2 - 0.14, 0.03);
@@ -607,6 +633,11 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     f.thumbState = "loading";
     texLoader.load(projects[f.projIdx].thumbnail, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
+      // crop-to-fill the 16:9 plane (YouTube hqdefault is 4:3 with
+      // letterbox bars; cover-fit removes the thick black bands)
+      const img = tex.image, planeAspect = 16 / 9, imgAspect = img.width / img.height;
+      if (imgAspect > planeAspect) { tex.repeat.set(planeAspect / imgAspect, 1); tex.offset.set((1 - tex.repeat.x) / 2, 0); }
+      else { tex.repeat.set(1, imgAspect / planeAspect); tex.offset.set(0, (1 - tex.repeat.y) / 2); }
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       f.plane.material.map?.dispose();
       f.plane.material.map = tex;
@@ -616,7 +647,8 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   }
 
   /* camera pose model: (th, r, yaw, y, pitch) */
-  const WALK = { r: 15.0, yaw: 0.40, y: 1.86, pitch: -0.10 };
+  const WALK = { r: R_WALL - 3.4, yaw: 0.30, y: 1.80, pitch: -0.05 };
+  const clampWalk = (th) => Math.max(-Math.max(frames.length - 1, 0) * STEP, Math.min(0, th));
   let pose = { th: 0, ...WALK };
   let walkTarget = pose.th;
   let glide = null;
@@ -632,7 +664,14 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   }
   function focusPose(pos) {
     const f = frames[pos];
-    return { th: f.angle, r: R_WALL - 4.5, yaw: Math.PI / 2, y: 1.80, pitch: -0.05 };
+    // distance so frame+caption fit with margins and neighbours peek in:
+    // target visible width = 2.2 frame widths at the wall
+    const vTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const hTan = vTan * camera.aspect;
+    const distW = (FRAME_W * 1.1) / hTan;
+    const distH = ((FRAME_H + FRAME_W * 260 / 760) / 2 + 0.55) / vTan;
+    const dist = Math.max(distW, distH, 2.2);
+    return { th: f.angle, r: R_WALL - dist, yaw: Math.PI / 2, y: 1.78, pitch: -0.04 };
   }
   function focusWork(pos) {
     if (!frames.length) return;
@@ -642,7 +681,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     updateGapButtons();
   }
   function unfocus() {
-    const th = state.focusPos !== null && frames[state.focusPos] ? frames[state.focusPos].angle : pose.th;
+    const th = state.focusPos !== null ? clampWalk(-state.focusPos * STEP) : pose.th;
     state.focusPos = null;
     hideGapButtons();
     glideTo({ th, ...WALK });
@@ -666,7 +705,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
       if (Math.hypot(dx, dy) > 6) {
         if (!drag.moved && state.focusPos !== null) unfocus();
         drag.moved = true;
-        walkTarget = drag.th + (Math.abs(dx) > Math.abs(dy) ? dx : dy) * 0.0022;
+        walkTarget = clampWalk(drag.th + (Math.abs(dx) > Math.abs(dy) ? dx : dy) * 0.0022);
         glide = null;
       }
     }
@@ -681,7 +720,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     e.preventDefault();
     if (state.focusPos !== null) { unfocus(); return; }
     const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
-    walkTarget -= d * 0.0016;
+    walkTarget = clampWalk(walkTarget - d * 0.0016);
     glide = null;
   }, { passive: false });
 
@@ -735,6 +774,8 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     galleryFade += (galleryFadeTarget - galleryFade) * (reduced ? 1 : 1 - Math.exp(-dt / 0.09));
     if (galleryPendingRebuild && galleryFade < 0.03) {
       buildFrames();
+      pose.th = clampWalk(pose.th);
+      walkTarget = clampWalk(walkTarget);
       galleryPendingRebuild = false;
       galleryFadeTarget = 1;
       if (state.focusPos !== null) state.focusPos = null;
@@ -759,13 +800,15 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     const dir = tangent.multiplyScalar(Math.cos(pose.yaw)).add(normal.multiplyScalar(Math.sin(pose.yaw)));
     camera.position.copy(pos);
     camera.lookAt(pos.clone().add(dir).add(new THREE.Vector3(0, pose.pitch, 0)));
-    // visibility + lazy thumbnails + fade
+    // visibility window by index offset from walking position: only the
+    // frames near the camera exist on screen, so the ring wrapping past
+    // ~45 works never stacks duplicates. Lazy thumbnails + fade.
+    const walkPos = -pose.th / STEP;
     for (const f of frames) {
-      let d = Math.abs(f.angle - pose.th) % (2 * Math.PI);
-      if (d > Math.PI) d = 2 * Math.PI - d;
-      f.group.visible = d < 1.5;
+      const offset = f.pos - walkPos;
+      f.group.visible = offset > -3.2 && offset < 18;
       if (f.group.visible) {
-        if (d < 1.15) loadThumb(f);
+        if (offset < 14) loadThumb(f);
         f.mats.forEach((m) => {
           const base = m === f.mats[0] ? 0.16 : 1;
           m.opacity = base * galleryFade;
