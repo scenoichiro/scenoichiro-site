@@ -25,6 +25,7 @@ const yearCount = (y:string)=>projects.filter(p=>p.date?.startsWith(y)).length;
 const tagCount = (t:string)=>projects.filter(p=>p.tags.includes(t)).length;
 const byYear = years.map(y=>({year:y, items:projects.map((p,i)=>({p,i})).filter(({p})=>p.date?.startsWith(y))}));
 const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
+const monthDay = (d:string|null)=>d ? d.slice(5).replace("-",".") : "";
 ---
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet" />
@@ -42,14 +43,14 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   <div class="m-body">
     <aside class="m-filters" aria-label="絞り込み">
       <div class="m-filter-group">
-        <h2>YEAR</h2>
+        <h2>YEAR:</h2>
         <button class="m-year is-active" data-year="">ALL <small>{projects.length}</small></button>
         {years.map(y=>(
           <button class="m-year" data-year={y}><span class="m-year-num">{y}</span><small>{yearCount(y)}</small></button>
         ))}
       </div>
       <div class="m-filter-group">
-        <h2>CATEGORY</h2>
+        <h2>CATEGORY:</h2>
         <button class="m-tag is-active" data-tag="">ALL <small>{projects.length}</small></button>
         {tags.map(t=>(
           <button class="m-tag" data-tag={t}>{t}<small>{tagCount(t)}</small></button>
@@ -92,13 +93,17 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
       </div>
 
       <div class="m-panel m-index" id="panel-index" hidden>
+        <div class="m-index-head">
+          <span class="m-index-head-title">WORKS &mdash; INDEX</span>
+          <span class="m-index-head-count" id="m-index-count">{projects.length} WORKS &mdash; CHRONOLOGY</span>
+        </div>
         {byYear.map(({year,items})=>(
           <section class="m-index-year" data-year-group={year}>
             <h2>{year}</h2>
             <ol>
               {items.map(({p,i})=>(
                 <li><button class="m-index-row" data-index={i}>
-                  <span class="m-index-date">{p.date}</span>
+                  <span class="m-index-date">{monthDay(p.date)}</span>
                   <span class="m-index-main">
                     <span class="m-index-title">{p.title}</span>
                     {p.description && <span class="m-index-desc">{p.description}</span>}
@@ -111,7 +116,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
         ))}
         {noDate.length>0 && (
           <section class="m-index-year" data-year-group="">
-            <h2>—</h2>
+            <h2>&mdash;</h2>
             <ol>{noDate.map(({p,i})=>(
               <li><button class="m-index-row" data-index={i}>
                 <span class="m-index-date"></span>
@@ -209,14 +214,20 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   .m-filter-group{width:188px;}
   .m-filters button{pointer-events:auto;}
   .m-filters::-webkit-scrollbar{display:none;}
-  .m-filter-group{margin-bottom:1.6rem;}
-  .m-filter-group h2{font-family:var(--latin);font-size:.68rem;font-weight:600;letter-spacing:.32em;color:rgba(42,38,32,.62);margin:0 0 .55rem;}
+  .m-filter-group{margin-bottom:1.9rem;}
+  /* Mock filter headings: small wide-tracked label with a thin rule
+     underneath spanning the group width. */
+  .m-filter-group h2{font-family:var(--latin);font-size:.66rem;font-weight:600;letter-spacing:.34em;color:rgba(42,38,32,.62);
+    margin:0 0 .8rem;padding-bottom:.55rem;border-bottom:1px solid rgba(42,38,32,.22);}
   .m-filters button{display:flex;align-items:baseline;gap:.5rem;width:100%;text-align:left;background:none;border:none;
-    padding:.16rem 0;color:rgba(42,38,32,.74);cursor:pointer;font-family:inherit;font-size:.86rem;position:relative;}
-  .m-filters button small{font-family:var(--latin);font-size:.65rem;color:rgba(42,38,32,.55);}
+    padding:.2rem 0;color:rgba(42,38,32,.72);cursor:pointer;font-family:inherit;font-size:.84rem;position:relative;}
+  .m-filters button small{font-family:var(--latin);font-size:.64rem;color:rgba(42,38,32,.5);}
   .m-filters button:hover{color:var(--ink);}
+  /* Active filter as in the mock: ink-dark with an ink underline and
+     the count picked out in the vermilion accent. */
   .m-filters button.is-active{color:var(--ink);font-weight:700;}
-  .m-filters button.is-active::after{content:"";position:absolute;left:0;bottom:0;width:1.6rem;height:2px;background:var(--accent);}
+  .m-filters button.is-active small{color:var(--accent);font-weight:600;}
+  .m-filters button.is-active::after{content:"";position:absolute;left:0;bottom:0;width:1.5rem;height:1.5px;background:var(--ink);}
   .m-year-num{font-family:var(--latin);font-size:1.15rem;font-weight:500;letter-spacing:.06em;line-height:1.15;}
   .m-stage{position:absolute;inset:0;min-width:0;}
   .m-panel{position:absolute;inset:0;transition:opacity .18s ease;}
@@ -265,20 +276,30 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   .m-list[data-density="1"] .m-card-info{height:52px;}
   .m-list[data-density="1"] .m-card p,.m-list[data-density="1"] .m-card-meta{display:none;}
   .m-list[data-density="0"] .m-card-info{height:0;padding-top:0;padding-bottom:0;opacity:0;}
-  .m-index-year{margin-bottom:3.2rem;}
+  /* INDEX as in the mock space: catalog chronology. Header row with
+     wide-tracked labels over a thin rule, large year numeral in its
+     own left column, and rows carrying a vermilion month.day,
+     mincho title, muted description and right-aligned
+     category, separated by hairlines with generous air. */
+  .m-index-head{display:flex;align-items:baseline;justify-content:space-between;gap:1.5rem;
+    border-bottom:1px solid rgba(42,38,32,.55);padding:.4rem .2rem .75rem;margin-bottom:2.6rem;}
+  .m-index-head-title{font-family:var(--latin);font-size:.78rem;font-weight:600;letter-spacing:.42em;color:var(--ink);}
+  .m-index-head-count{font-family:var(--latin);font-size:.68rem;font-weight:500;letter-spacing:.3em;color:var(--muted);white-space:nowrap;}
+  .m-index-year{display:grid;grid-template-columns:9.5rem 1fr;gap:0 2.2rem;margin-bottom:3.4rem;}
   .m-index-year[hidden]{display:none;}
-  .m-index-year h2{font-family:var(--latin);font-size:2rem;font-weight:500;letter-spacing:.1em;margin:0 0 .9rem;}
-  .m-index-year ol{list-style:none;margin:0;padding:0;}
-  .m-index-row{display:grid;grid-template-columns:7.5rem 1fr auto;gap:1rem;width:100%;text-align:left;
-    background:none;border:none;border-top:1px solid rgba(42,38,32,.16);padding:.9rem .2rem;cursor:pointer;
+  .m-index-year h2{font-family:var(--latin);font-size:1.85rem;font-weight:500;letter-spacing:.05em;line-height:1.2;margin:.55rem 0 0;}
+  .m-index-year ol{list-style:none;margin:0;padding:0;min-width:0;}
+  .m-index-row{display:grid;grid-template-columns:3.5rem 1fr auto;gap:0 1.1rem;width:100%;text-align:left;
+    background:none;border:none;border-top:1px solid rgba(42,38,32,.16);padding:1.05rem .2rem;cursor:pointer;
     font-family:inherit;color:var(--ink);align-items:baseline;}
+  .m-index-year li:first-child .m-index-row{border-top-color:rgba(42,38,32,.28);}
   .m-index-row:hover{background:rgba(255,249,236,.65);}
   .m-index-row[hidden]{display:none;}
-  .m-index-date{font-family:var(--latin);font-size:.78rem;color:var(--muted);letter-spacing:.08em;}
-  .m-index-main{display:flex;flex-direction:column;gap:.32rem;min-width:0;}
-  .m-index-title{font-family:"Shippori Mincho",serif;font-size:1rem;line-height:1.5;}
-  .m-index-desc{font-size:.78rem;line-height:1.85;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;}
-  .m-index-tags{font-size:.72rem;color:var(--muted);white-space:nowrap;}
+  .m-index-date{font-family:var(--latin);font-size:.8rem;font-weight:600;color:var(--accent);letter-spacing:.1em;white-space:nowrap;}
+  .m-index-main{display:flex;flex-direction:column;gap:.34rem;min-width:0;}
+  .m-index-title{font-family:"Shippori Mincho",serif;font-size:1.02rem;line-height:1.55;}
+  .m-index-desc{font-size:.78rem;line-height:1.8;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;}
+  .m-index-tags{font-size:.7rem;color:var(--muted);white-space:nowrap;text-align:right;padding-top:.18rem;}
   .m-dock{position:absolute;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:flex-end;gap:.7rem;
     padding:.7rem clamp(1rem,4vw,3rem);pointer-events:none;}
   .m-dock>*{pointer-events:auto;}
@@ -372,7 +393,13 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     .m-year-num{font-size:.95rem;}
     .m-detail{padding:4.2rem .8rem 5.2rem;align-items:start;}
     .m-detail-card{grid-template-columns:1fr;gap:1.2rem;align-items:start;align-content:start;}
-    .m-index-row{grid-template-columns:5.6rem 1fr;}
+    .m-filter-group h2{border-bottom:none;padding-bottom:0;margin:0;}
+    .m-index-head{margin-bottom:1.6rem;}
+    .m-index-head-title{font-size:.68rem;letter-spacing:.3em;}
+    .m-index-head-count{font-size:.6rem;letter-spacing:.18em;}
+    .m-index-year{grid-template-columns:1fr;gap:0;margin-bottom:2.4rem;}
+    .m-index-year h2{font-size:1.4rem;margin:0 0 .5rem;}
+    .m-index-row{grid-template-columns:3.2rem 1fr;gap:0 .9rem;padding:.9rem .2rem;}
     .m-index-tags{display:none;}
     .m-count{display:none;}
     .m-dock{gap:.45rem;padding:.6rem .8rem;}
@@ -408,6 +435,8 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
       return true;
     });
     $("#m-count").textContent = `${state.filtered.length} / ${projects.length} works`;
+    const indexCount = $("#m-index-count");
+    if (indexCount) indexCount.textContent = `${state.filtered.length} WORKS — CHRONOLOGY`;
   }
 
   /* ---------- crossfade filter transitions ---------- */
