@@ -142,6 +142,10 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
         <div class="m-detail-links" id="detail-links"></div>
         <button class="m-detail-back" id="detail-back"></button>
       </div>
+      <div class="m-detail-nav">
+        <button class="m-detail-step" id="detail-next" aria-label="次の作品へ">&larr;&nbsp;NEXT</button>
+        <button class="m-detail-step" id="detail-prev" aria-label="前の作品へ">PREV&nbsp;&rarr;</button>
+      </div>
     </article>
   </div>
 
@@ -182,18 +186,28 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
      full width behind it. Only the buttons take pointer events, so
      corridor drag/scroll works everywhere else on the left. */
   .m-body{flex:1;min-height:0;position:relative;}
-  .m-filters{position:absolute;left:0;top:0;bottom:0;width:188px;
+  /* Readability without an opaque sidebar: the pane is wider than the
+     text and carries a cream gradient that is strongest behind the
+     labels and fades to fully transparent at its right edge, so frames
+     passing behind stay visible but never fight the text. */
+  .m-filters{position:absolute;left:0;top:0;bottom:0;width:320px;max-width:88vw;
     padding:.5rem 0 5.5rem clamp(1rem,4vw,3rem);
-    overflow-y:auto;background:transparent;z-index:20;scrollbar-width:none;
+    overflow-y:auto;z-index:20;scrollbar-width:none;
     pointer-events:none;
-    text-shadow:0 1px 14px rgba(255,249,236,.95),0 0 4px rgba(255,249,236,.9);}
+    background:linear-gradient(90deg,
+      rgba(247,239,221,.90) 0%,
+      rgba(247,239,221,.78) 42%,
+      rgba(247,239,221,.38) 72%,
+      rgba(247,239,221,0) 100%);
+    text-shadow:0 1px 10px rgba(255,249,236,.95),0 0 3px rgba(255,249,236,.95),0 0 22px rgba(255,249,236,.8);}
+  .m-filter-group{width:188px;}
   .m-filters button{pointer-events:auto;}
   .m-filters::-webkit-scrollbar{display:none;}
   .m-filter-group{margin-bottom:1.6rem;}
-  .m-filter-group h2{font-family:var(--latin);font-size:.68rem;font-weight:600;letter-spacing:.32em;color:var(--muted);margin:0 0 .55rem;}
+  .m-filter-group h2{font-family:var(--latin);font-size:.68rem;font-weight:600;letter-spacing:.32em;color:rgba(42,38,32,.62);margin:0 0 .55rem;}
   .m-filters button{display:flex;align-items:baseline;gap:.5rem;width:100%;text-align:left;background:none;border:none;
-    padding:.16rem 0;color:rgba(42,38,32,.55);cursor:pointer;font-family:inherit;font-size:.86rem;position:relative;}
-  .m-filters button small{font-family:var(--latin);font-size:.65rem;color:var(--muted);}
+    padding:.16rem 0;color:rgba(42,38,32,.74);cursor:pointer;font-family:inherit;font-size:.86rem;position:relative;}
+  .m-filters button small{font-family:var(--latin);font-size:.65rem;color:rgba(42,38,32,.55);}
   .m-filters button:hover{color:var(--ink);}
   .m-filters button.is-active{color:var(--ink);font-weight:700;}
   .m-filters button.is-active::after{content:"";position:absolute;left:0;bottom:0;width:1.6rem;height:2px;background:var(--accent);}
@@ -264,14 +278,19 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   /* Detail layer spans the whole museum so the blurred backdrop is
      continuous; toolbar (z36) and dock (z40) stay above it, readable
      and operable. Card fills the space between them. */
-  .m-detail{position:absolute;inset:0;z-index:35;display:flex;align-items:stretch;justify-content:center;
-    padding:4.4rem clamp(1rem,4vw,3rem) 5.2rem;}
+  /* Padding reserves the toolbar (top) and dock (bottom) bands; the
+     card is centred in what remains. height:100% on the card overflowed
+     past the bottom padding (percentage of the padded box), running the
+     card under the dock — fit-content + max-height keeps balanced
+     margins top and bottom instead. */
+  .m-detail{position:absolute;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;
+    padding:4.3rem clamp(1rem,4vw,3rem) 5.4rem;}
   .m-detail[hidden]{display:none;}
   .m-detail-backdrop{position:absolute;inset:0;background-size:cover;background-position:center;
-    filter:blur(44px) saturate(.8);transform:scale(1.2);opacity:.5;}
-  .m-detail::before{content:"";position:absolute;inset:0;background:rgba(240,238,233,.87);z-index:1;}
-  .m-detail-card{position:relative;z-index:2;width:min(1240px,100%);height:100%;overflow-y:auto;
-    display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(1.6rem,3.5vw,3rem);align-items:center;
+    filter:blur(52px) saturate(.75);transform:scale(1.2);opacity:.42;}
+  .m-detail::before{content:"";position:absolute;inset:0;background:rgba(240,238,233,.93);z-index:1;}
+  .m-detail-card{position:relative;z-index:2;width:min(1240px,100%);max-height:100%;overflow-y:auto;
+    display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(1.4rem,3vw,2.6rem) clamp(1.6rem,3.5vw,3rem);align-items:center;
     background:rgba(250,247,239,.96);
     border-radius:14px;padding:clamp(1.4rem,3vw,2.6rem);box-shadow:0 18px 50px rgba(70,55,30,.18);}
   .m-detail-close{position:absolute;top:.7rem;right:.9rem;border:none;background:none;font-size:1.5rem;cursor:pointer;color:var(--ink);z-index:3;}
@@ -295,18 +314,27 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     border:1px solid var(--ink);border-radius:999px;padding:.45rem 1.1rem;text-decoration:none;}
   .m-detail-links :global(a:hover){background:var(--ink);color:var(--cream);}
   .m-detail-back{background:none;border:none;border-bottom:1px solid var(--ink);padding:.2rem 0;cursor:pointer;font-family:inherit;font-size:.85rem;color:var(--ink);}
+  /* PREV/NEXT row across the card foot, as in the mock. Direction
+     follows the established convention: left (←) = next work,
+     right (→) = previous work. */
+  .m-detail-nav{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
+    border-top:1px solid rgba(42,38,32,.16);padding-top:1rem;}
+  .m-detail-step{background:none;border:none;cursor:pointer;color:var(--ink);
+    font-family:var(--latin);font-size:.78rem;font-weight:600;letter-spacing:.24em;padding:.4rem .2rem;}
+  .m-detail-step:hover{color:var(--accent);}
   @media (max-width:760px){
     .museum{height:calc(100dvh - 68px);min-height:480px;}
     .m-body{display:flex;flex-direction:column;}
-    .m-filters{position:relative;left:auto;top:auto;bottom:auto;width:auto;flex:0 0 auto;
+    .m-filters{position:relative;left:auto;top:auto;bottom:auto;width:auto;max-width:none;flex:0 0 auto;
+      background:transparent;
       display:flex;gap:1.4rem;overflow-x:auto;overflow-y:hidden;
       padding:.2rem 1rem .6rem;}
     .m-stage{position:relative;inset:auto;flex:1;min-height:0;}
     .m-list,.m-index{padding:.5rem 1rem 6rem;}
-    .m-filter-group{display:flex;align-items:baseline;gap:.8rem;margin:0;flex:0 0 auto;}
+    .m-filter-group{display:flex;align-items:baseline;gap:.8rem;margin:0;flex:0 0 auto;width:auto;}
     .m-filters button{width:auto;white-space:nowrap;}
     .m-year-num{font-size:1.05rem;}
-    .m-detail{padding:4.2rem .8rem 5rem;}
+    .m-detail{padding:4.2rem .8rem 5.2rem;align-items:start;}
     .m-detail-card{grid-template-columns:1fr;gap:1.2rem;align-items:start;align-content:start;}
     .m-index-row{grid-template-columns:5.6rem 1fr;}
     .m-index-tags{display:none;}
@@ -463,6 +491,8 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
     state.detailPos = null;
     if (returnToMode) setMode(state.openedFrom);
   }
+  $("#detail-next").addEventListener("click", () => stepWork(+1));
+  $("#detail-prev").addEventListener("click", () => stepWork(-1));
   $("#detail-close").addEventListener("click", () => closeDetail(true));
   $("#detail-back").addEventListener("click", () => closeDetail(true));
   detail.addEventListener("click", (e) => { if (e.target === detail || e.target.id === "detail-backdrop") closeDetail(true); });
@@ -523,12 +553,13 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   scene.background = new THREE.Color(0xf7efdd);
   // Atmospheric haze into the far (left) depth of the corridor. The
   // reference 10–46m range was far too weak at this camera geometry,
-  // and 7.5–28m still read as barely-there on a real screen. 6–19m
-  // keeps the nearest two frames clear (0–2% fog, captions readable),
-  // then melts the depth away: 17% at 2 frames ahead, 48% at 4,
-  // 78% at 6, fully dissolved into the cream background by 8.
+  // and even 6–19m still read as too clear on a real screen. 5.5–14m
+  // keeps the nearest frame untouched and the second nearly so
+  // (0% / ~8% fog, captions readable), then melts the depth away
+  // fast: ~32% at 3 frames ahead, ~57% at 4, ~82% at 5, fully
+  // dissolved into the cream background by 6.
   // Stage-1 focus (~2.5m, neighbours ~3.5m) is unaffected.
-  scene.fog = new THREE.Fog(0xf7efdd, 6, 19);
+  scene.fog = new THREE.Fog(0xf7efdd, 5.5, 14);
   const camera = new THREE.PerspectiveCamera(56, 1, 0.05, 100);
 
   function gradientTexture(stops, w = 4, h = 256) {
@@ -625,8 +656,26 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
   let frames = [];           // {group, plane, mats, pos, angle, thumbState}
   let galleryFade = 1, galleryFadeTarget = 1, galleryPendingRebuild = false;
 
+  // Feathered elliptical shadow sprite, shared by every frame.
+  const shadowTex = (() => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 176;
+    const g = c.getContext("2d");
+    g.translate(128, 88); g.scale(1, 176 / 256);
+    const grad = g.createRadialGradient(0, 0, 10, 0, 0, 126);
+    grad.addColorStop(0, "rgba(96,74,42,.38)");
+    grad.addColorStop(0.55, "rgba(96,74,42,.20)");
+    grad.addColorStop(1, "rgba(96,74,42,0)");
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(0, 0, 126, 0, Math.PI * 2); g.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
   function disposeFrames() {
-    frames.forEach((f) => f.mats.forEach((m) => { m.map?.dispose(); m.dispose(); }));
+    frames.forEach((f) => f.mats.forEach((m) => {
+      if (m.map && m.map !== shadowTex) m.map.dispose();
+      m.dispose();
+    }));
     frameGroup.clear();
     frames = [];
   }
@@ -640,10 +689,13 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
       group.lookAt(0, 0, 0);
       const mats = [];
       const mat = (opts) => { const m = new THREE.MeshBasicMaterial({ transparent: true, ...opts }); mats.push(m); return m; };
-      // soft shadow
-      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(FRAME_W * 1.14, FRAME_H * 1.22),
-        mat({ color: 0x8a6f42, opacity: 0.16, depthWrite: false }));
-      shadow.position.set(0.05, FRAME_Y - 0.07, 0.012);
+      // soft shadow: larger plane with a radial-gradient alpha texture
+      // so the edge feathers out instead of ending in a hard rectangle
+      const shadowMat = mat({ map: shadowTex, opacity: 0.55, depthWrite: false });
+      shadowMat.userData.baseOpacity = 0.55;
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(FRAME_W * 1.42, FRAME_H * 1.7),
+        shadowMat);
+      shadow.position.set(0.07, FRAME_Y - 0.09, 0.012);
       group.add(shadow);
       // matte gold frame
       const frame = new THREE.Mesh(new THREE.BoxGeometry(FRAME_W + 0.09, FRAME_H + 0.09, 0.055),
@@ -848,8 +900,7 @@ const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
       if (f.group.visible) {
         if (offset < 14) loadThumb(f);
         f.mats.forEach((m) => {
-          const base = m === f.mats[0] ? 0.16 : 1;
-          m.opacity = base * galleryFade;
+          m.opacity = (m.userData.baseOpacity ?? 1) * galleryFade;
         });
       }
     }
