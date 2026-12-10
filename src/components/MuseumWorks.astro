@@ -332,26 +332,39 @@ const monthDay = (d:string|null)=>d ? d.slice(5).replace("-",".") : "";
   .m-detail-backdrop{position:absolute;inset:0;background-size:cover;background-position:center;
     filter:blur(52px) saturate(.75);transform:scale(1.2);opacity:.42;}
   .m-detail::before{content:"";position:absolute;inset:0;background:rgba(240,238,233,.93);z-index:1;}
-  .m-detail-card{position:relative;z-index:2;width:min(1240px,100%);max-height:100%;overflow-y:auto;
+  /* box-sizing is load-bearing here: the site has no global border-box,
+     so without it max-height:100% caps only the content box and the
+     card padding (~83px) is added on top, pushing the card top under
+     the toolbar where Search covers the close button (portrait/square). */
+  .m-detail-card{position:relative;z-index:2;box-sizing:border-box;
+    --detail-img-max-h:max(220px,calc(100dvh - 78px - 9.7rem
+      - 3 * clamp(1.4rem,3vw,2.6rem) - 6.5rem));
+    width:min(1240px,100%);max-height:100%;overflow-y:auto;
     display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(1.4rem,3vw,2.6rem) clamp(1.6rem,3.5vw,3rem);align-items:center;
     background:rgba(250,247,239,.96);
     border-radius:14px;padding:clamp(1.4rem,3vw,2.6rem);box-shadow:0 18px 50px rgba(70,55,30,.18);}
   .m-detail-close{position:absolute;top:.7rem;right:.9rem;border:none;background:none;font-size:1.5rem;cursor:pointer;color:var(--ink);z-index:3;}
-  .m-detail-thumb{width:100%;aspect-ratio:var(--detail-ar,16/9);background:#e9e0cd;border:6px solid var(--gold);
+  .m-detail-thumb{box-sizing:border-box;
+    width:min(100%,calc(var(--detail-img-max-h) * var(--detail-ar,1.7778)));
+    aspect-ratio:var(--detail-ar,16/9);background:#e9e0cd;border:6px solid var(--gold);
     display:flex;align-items:center;justify-content:center;overflow:hidden;align-self:center;justify-self:center;}
   /* Portrait flyer: narrower/taller image column; square jacket: medium.
-     --detail-ar is set from the natural aspect on load, and the width
-     cap keeps a tall flyer inside the card height between the menus. */
+     --detail-ar is set from the natural aspect on load. The image height
+     budget (--detail-img-max-h on the card) subtracts everything else
+     that shares the column: site header offset (78px), detail padding
+     (9.7rem), card padding + grid row gap (3x the clamp), and the
+     PREV/NEXT row with neighbor titles (6.5rem) — the old flat 64dvh
+     cap ignored those and portrait/square cards slid under the toolbar. */
   .m-detail-card[data-aspect="portrait"]{grid-template-columns:.82fr 1.18fr;}
   .m-detail-card[data-aspect="square"]{grid-template-columns:1.08fr 1fr;}
-  .m-detail-card[data-aspect="portrait"] .m-detail-thumb,
-  .m-detail-card[data-aspect="square"] .m-detail-thumb{
-    width:min(100%,calc(64dvh * var(--detail-ar,1)));}
   @media (max-width:760px){
     .m-detail-card[data-aspect="portrait"],
     .m-detail-card[data-aspect="square"]{grid-template-columns:1fr;}
-    .m-detail-card[data-aspect="portrait"] .m-detail-thumb{width:min(78%,calc(52dvh * var(--detail-ar,.71)));}
-    .m-detail-card[data-aspect="square"] .m-detail-thumb{width:min(88%,52dvh);}
+    /* Stacked layout: text + PREV/NEXT sit below the image, so cap the
+       image shorter or the neighbor titles start out under the dock. */
+    .m-detail-card[data-aspect="portrait"] .m-detail-thumb{width:min(78%,calc(36dvh * var(--detail-ar,.71)));}
+    .m-detail-card[data-aspect="square"] .m-detail-thumb{width:min(88%,36dvh);}
+    .m-detail-thumb{width:min(100%,calc(36dvh * var(--detail-ar,1.7778)));}
   }
   /* Thumb img / plate / links are created by JS, so Astro scoped styles
      do not reach them; :global() is required or they fall back to
