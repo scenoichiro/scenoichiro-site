@@ -1,5 +1,9 @@
 const DEFAULT_INQUIRY_DB_ID = "432cbfb5-3198-818c-8b44-df4b960d9a77";
 
+function cleanEnv(value) {
+  return String(value || "").trim().replace(/^["']|["']$/g, "");
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -35,7 +39,8 @@ function formatSummaryText(payload) {
 }
 
 async function createNotionInquiry(env, payload) {
-  const dbId = env.NOTION_INQUIRY_DB_ID || DEFAULT_INQUIRY_DB_ID;
+  const dbId = cleanEnv(env.NOTION_INQUIRY_DB_ID) || DEFAULT_INQUIRY_DB_ID;
+  const notionToken = cleanEnv(env.NOTION_TOKEN);
   const properties = {
     "件名（プロジェクト名・仮でOK）": {
       title: richText(payload.subject),
@@ -77,7 +82,7 @@ async function createNotionInquiry(env, payload) {
   const res = await fetch("https://api.notion.com/v1/pages", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.NOTION_TOKEN}`,
+      Authorization: `Bearer ${notionToken}`,
       "Notion-Version": "2022-06-28",
       "Content-Type": "application/json",
     },
@@ -96,10 +101,11 @@ async function createNotionInquiry(env, payload) {
 }
 
 async function sendResendEmail(env, message) {
+  const resendKey = cleanEnv(env.RESEND_API_KEY);
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      Authorization: `Bearer ${resendKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(message),
@@ -153,7 +159,8 @@ async function handleInquiry(request, env) {
     return json({ ok: false, error: "参考URLは https:// または http:// から始まる形式で入力してください。" }, 400);
   }
 
-  if (!env.NOTION_TOKEN) {
+  const notionToken = cleanEnv(env.NOTION_TOKEN);
+  if (!notionToken) {
     console.error(JSON.stringify({ event: "inquiry_missing_notion_token" }));
     return json({ ok: false, error: "サーバー設定が完了していません。" }, 500);
   }
@@ -169,14 +176,17 @@ async function handleInquiry(request, env) {
 
   // 2. Send auto-reply receipt to submitter & notification email to owner via Resend
   let emailed = false;
-  if (env.RESEND_API_KEY && env.MAIL_FROM) {
+  const resendKey = cleanEnv(env.RESEND_API_KEY);
+  const mailFrom = cleanEnv(env.MAIL_FROM);
+  const notifyTo = cleanEnv(env.NOTIFY_TO_EMAIL);
+  if (resendKey && mailFrom) {
     const summaryText = formatSummaryText(payload);
     const mailTasks = [
       // Auto-reply copy to the sender
       sendResendEmail(env, {
-        from: env.MAIL_FROM,
+        from: mailFrom,
         to: [payload.email],
-        ...(env.NOTIFY_TO_EMAIL ? { reply_to: env.NOTIFY_TO_EMAIL } : {}),
+        ...(notifyTo ? { reply_to: notifyTo } : {}),
         subject: `【Sceno Ichiro】お問い合わせを受け付けました（${payload.subject}）`,
         text: [
           `${payload.name} 様`,
@@ -196,11 +206,11 @@ async function handleInquiry(request, env) {
     ];
 
     // Notification email to Sceno Ichiro
-    if (env.NOTIFY_TO_EMAIL) {
+    if (notifyTo) {
       mailTasks.push(
         sendResendEmail(env, {
-          from: env.MAIL_FROM,
-          to: [env.NOTIFY_TO_EMAIL],
+          from: mailFrom,
+          to: [notifyTo],
           reply_to: payload.email,
           subject: `【新規お問い合わせ】${payload.subject}（${payload.name}様）`,
           text: [
