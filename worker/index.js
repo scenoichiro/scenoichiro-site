@@ -1,7 +1,12 @@
 const DEFAULT_INQUIRY_DB_ID = "432cbfb5-3198-818c-8b44-df4b960d9a77";
 
 function cleanEnv(value) {
-  return String(value || "").trim().replace(/^["']|["']$/g, "");
+  let s = String(value || "").trim().replace(/^["']|["']$/g, "");
+  // Guard against accidentally pasting "KEY=value" from .env
+  if (/^[A-Z0-9_]+=/i.test(s)) {
+    s = s.slice(s.indexOf("=") + 1).trim().replace(/^["']|["']$/g, "");
+  }
+  return s;
 }
 
 function json(data, status = 200) {
@@ -170,7 +175,14 @@ async function handleInquiry(request, env) {
   try {
     notionPage = await createNotionInquiry(env, payload);
   } catch (err) {
-    console.error(JSON.stringify({ event: "inquiry_notion_failed", message: String(err) }));
+    console.error(
+      JSON.stringify({
+        event: "inquiry_notion_failed",
+        tokenLen: notionToken.length,
+        startsWithNtn: notionToken.startsWith("ntn_"),
+        message: String(err),
+      })
+    );
     return json({ ok: false, error: "受付処理に失敗しました。時間をおいて再度お試しください。" }, 502);
   }
 
