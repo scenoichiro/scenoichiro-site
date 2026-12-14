@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scenoichiro-site",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "NOTION_INQUIRY_DB_ID": "432cbfb5-3198-818c-8b44-df4b960d9a77"
+  }
+  // Required Secrets (set via `wrangler secret put` or Cloudflare Dashboard -> Settings -> Variables and Secrets):
+  // - NOTION_TOKEN     : Notion integration token (shared with Inquiry.db)
+  // - RESEND_API_KEY   : Resend API key for auto-reply & owner notification emails
+  // - NOTIFY_TO_EMAIL  : Sceno Ichiro's email address to receive inquiry notifications
+  // - MAIL_FROM        : Verified sender address, e.g. "Sceno Ichiro <noreply@scenoichiro.com>"
+}

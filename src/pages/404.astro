@@ -1,0 +1,374 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="404 Not Found ｜ Sceno Ichiro">
+  <main class="nf-main">
+    <section class="nf-stage" aria-labelledby="nf-title">
+      <div class="nf-plaque">
+        <div class="nf-frame" aria-hidden="true">
+          <span class="nf-corner nf-corner--tl"></span>
+          <span class="nf-corner nf-corner--tr"></span>
+          <span class="nf-corner nf-corner--bl"></span>
+          <span class="nf-corner nf-corner--br"></span>
+          <div class="nf-frame-bg">
+            <img src="/assets/portrait_header.png" alt="" class="nf-frame-portrait" />
+            <svg class="nf-frame-cross" viewBox="0 0 91 55" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="6" y1="6" x2="85" y2="49" />
+              <line x1="85" y1="6" x2="6" y2="49" />
+            </svg>
+          </div>
+          <div class="nf-frame-inner">
+            <span class="nf-code">404</span>
+            <span class="nf-frame-caption">MISSING EXHIBIT</span>
+          </div>
+        </div>
+
+        <div class="nf-copy">
+          <p class="nf-kicker">NOT FOUND</p>
+          <h2 class="nf-title" id="nf-title"><span class="nf-chunk">お探しのページは</span><span class="nf-chunk">見つかりませんでした</span></h2>
+          <p class="nf-desc">
+            URL が変更されたか、すでに公開が終了している可能性があります。<br class="nf-br-pc" />
+            よろしければギャラリーまたはトップページよりお進みください。
+          </p>
+
+          <div class="nf-actions">
+            <a href="/works/" class="nf-btn nf-btn--primary">WORKS GALLERY &rarr;</a>
+            <a href="/" class="nf-btn nf-btn--ghost">TOP へ戻る</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<style>
+  .nf-main {
+    min-height: calc(100svh - 160px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(24px, 5vh, 56px) 0 clamp(40px, 6vh, 72px);
+    box-sizing: border-box;
+  }
+
+  .nf-stage,
+  .nf-stage.reveal {
+    width: 100%;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .nf-plaque {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: clamp(26px, 4.2vh, 40px);
+  }
+
+  /* Empty museum wall frame silhouette */
+  .nf-frame {
+    position: relative;
+    width: min(340px, 76vw);
+    aspect-ratio: 91 / 55;
+    border: 1px dashed rgba(42, 38, 32, 0.24);
+    border-radius: 14px;
+    background: rgba(42, 38, 32, 0.025);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 14px rgba(42, 38, 32, 0.04);
+  }
+
+  .nf-corner {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-color: rgba(42, 38, 32, 0.36);
+    border-style: solid;
+    border-width: 0;
+  }
+  .nf-corner--tl { top: -1px; left: -1px; border-top-width: 1.5px; border-left-width: 1.5px; border-top-left-radius: 14px; }
+  .nf-corner--tr { top: -1px; right: -1px; border-top-width: 1.5px; border-right-width: 1.5px; border-top-right-radius: 14px; }
+  .nf-corner--bl { bottom: -1px; left: -1px; border-bottom-width: 1.5px; border-left-width: 1.5px; border-bottom-left-radius: 14px; }
+  .nf-corner--br { bottom: -1px; right: -1px; border-bottom-width: 1.5px; border-right-width: 1.5px; border-bottom-right-radius: 14px; }
+
+  .nf-frame-bg {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 4% 8% 0;
+    box-sizing: border-box;
+  }
+
+  .nf-frame-portrait {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    object-fit: contain;
+    object-position: center bottom;
+    filter: brightness(0.18);
+    opacity: 0.12;
+    user-select: none;
+    transition: filter 0.3s ease, opacity 0.3s ease;
+  }
+
+  .nf-frame-cross {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .nf-frame-cross line {
+    stroke: rgba(42, 38, 32, 0.28);
+    stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .nf-frame-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nf-code {
+    font-family: "Jost", sans-serif;
+    font-size: clamp(2.6rem, 7vw, 4.2rem);
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    padding-left: 0.22em;
+    line-height: 1;
+    color: #fc6532;
+    opacity: 0.88;
+  }
+
+  .nf-frame-caption {
+    font-family: "Jost", sans-serif;
+    font-size: 0.64rem;
+    font-weight: 500;
+    letter-spacing: 0.32em;
+    padding-left: 0.32em;
+    color: rgba(42, 38, 32, 0.42);
+  }
+
+  .nf-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .nf-kicker {
+    font-family: "Jost", sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    padding-left: 0.28em;
+    color: #fc6532;
+    margin: 0 0 10px;
+  }
+
+  .nf-title {
+    font-family: "Shippori Mincho", "Zen Kaku Gothic New", serif;
+    font-size: clamp(1.2rem, 3vw, 1.65rem);
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    line-height: 1.65;
+    margin: 0 0 14px;
+    color: #2a2620;
+  }
+
+  .nf-desc {
+    font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+    line-height: 2;
+    letter-spacing: 0.06em;
+    color: rgba(42, 38, 32, 0.68);
+    margin: 0 0 28px;
+  }
+
+  .nf-chunk {
+    display: inline-block;
+  }
+
+  .nf-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px 14px;
+  }
+
+  .nf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-family: "Jost", "Zen Kaku Gothic New", sans-serif;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    padding: 0.72rem 1.6rem;
+    border-radius: 999px;
+    transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.2s ease;
+  }
+
+  .nf-btn:active {
+    transform: scale(0.97);
+  }
+
+  .nf-btn--primary {
+    background: #2a2620;
+    color: #fff9ec;
+    border: 1px solid #2a2620;
+  }
+
+  .nf-btn--primary:hover {
+    background: #fc6532;
+    border-color: #fc6532;
+    color: #fff9ec;
+  }
+
+  .nf-btn--ghost {
+    background: transparent;
+    color: #2a2620;
+    border: 1px solid rgba(42, 38, 32, 0.36);
+  }
+
+  .nf-btn--ghost:hover {
+    border-color: #2a2620;
+    background: rgba(42, 38, 32, 0.06);
+  }
+
+  /* ===== ASH Theme ===== */
+  :global(html[data-site-theme="ash"]) .nf-frame {
+    border-color: rgba(243, 239, 230, 0.22);
+    background: rgba(255, 255, 255, 0.025);
+    box-shadow: inset 0 1px 16px rgba(0, 0, 0, 0.16);
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-corner {
+    border-color: rgba(243, 239, 230, 0.42);
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-frame-portrait {
+    filter: invert(1) sepia(0.08) brightness(0.95);
+    opacity: 0.14;
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-frame-cross line {
+    stroke: rgba(243, 239, 230, 0.30);
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-code {
+    color: #dbe863;
+    opacity: 0.92;
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-frame-caption {
+    color: rgba(243, 239, 230, 0.45);
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-kicker {
+    color: #dbe863;
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-title {
+    color: #f3efe6;
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-desc {
+    color: rgba(243, 239, 230, 0.72);
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-btn--primary {
+    background: #dbe863;
+    border-color: #dbe863;
+    color: #242625;
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-btn--primary:hover {
+    background: #f3efe6;
+    border-color: #f3efe6;
+    color: #242625;
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-btn--ghost {
+    color: #f3efe6;
+    border-color: rgba(243, 239, 230, 0.42);
+  }
+
+  :global(html[data-site-theme="ash"]) .nf-btn--ghost:hover {
+    border-color: #f3efe6;
+    background: rgba(243, 239, 230, 0.08);
+  }
+
+  @media (max-width: 640px) {
+    .nf-main {
+      min-height: calc(100svh - 140px);
+      padding: 20px 0 64px;
+    }
+
+    .nf-br-pc {
+      display: none;
+    }
+
+    .nf-actions {
+      flex-direction: column;
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .nf-btn {
+      width: 100%;
+      box-sizing: border-box;
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    .nf-main {
+      min-height: calc(100svh - 80px);
+      padding: 12px 0 28px;
+    }
+
+    .nf-plaque {
+      flex-direction: row;
+      text-align: left;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .nf-frame {
+      width: 210px;
+      flex: 0 0 auto;
+    }
+
+    .nf-copy {
+      align-items: flex-start;
+    }
+
+    .nf-desc {
+      margin-bottom: 16px;
+    }
+
+    .nf-actions {
+      justify-content: flex-start;
+    }
+  }
+</style>

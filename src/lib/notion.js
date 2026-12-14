@@ -8,12 +8,24 @@ const NOTION_DATABASE_ID = import.meta.env.NOTION_DATABASE_ID;
 const CACHE_DIR = path.join(process.cwd(), 'src/data');
 const CACHE_FILE = path.join(CACHE_DIR, 'projects-cache.json');
 
-// YouTubeのURLから動画IDを取り出す関数
-function getYouTubeThumbnail(url) {
+// YouTubeのURLから動画IDを取り出し、利用可能な最高画質のサムネイルURLを返す
+async function getYouTubeThumbnail(url) {
   if (!url) return null;
-  const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  const match = url.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([a-zA-Z0-9_-]{11})/);
   if (!match) return null;
-  return `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg`;
+  const videoId = match[1];
+
+  for (const quality of ["maxresdefault", "sddefault"]) {
+    const candidate = `https://img.youtube.com/vi/${videoId}/${quality}.jpg`;
+    try {
+      const res = await fetch(candidate, { method: "HEAD" });
+      if (res.ok) return candidate;
+    } catch {
+      // ネットワークエラー時は次の候補へフォールバック
+    }
+  }
+
+  return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 }
 
 export async function getProjects() {
@@ -100,27 +112,37 @@ export async function getProjects() {
       console.log(`📄 Fetched ${data.results.length} items (total: ${allResults.length})`);
     }
 
-    // ===== ⑥ 整形 =====
-    const projects = allResults.map((page) => {
-      const props = page.properties;
-      const youtube = props["YouTube"]?.url ?? null;
-      const notionCover = page.cover?.external?.url ?? page.cover?.file?.url ?? null;
+    // ===== ⑥ 整形（YouTubeサムネイルの高画質URL解決を並列実行） =====
+    const CONCURRENCY = 16;
+    const projects = new Array(allResults.length);
+    for (let i = 0; i < allResults.length; i += CONCURRENCY) {
+      const batch = allResults.slice(i, i + CONCURRENCY);
+      const resolved = await Promise.all(
+        batch.map(async (page) => {
+          const props = page.properties;
+          const youtube = props["YouTube"]?.url ?? null;
+          const notionCover = page.cover?.external?.url ?? page.cover?.file?.url ?? null;
 
-      return {
-        id: page.id,
-        title: props["プロジェクト名"]?.title?.[0]?.plain_text ?? "Untitled",
-        slug: props["slug"]?.rich_text?.[0]?.plain_text ?? page.id,
-        date: props["初発表日"]?.date?.start ?? null,
-        tags: props["タグ"]?.multi_select?.map((t) => t.name) ?? [],
-        category: props["カテゴリ"]?.select?.name ?? null,
-        description: props["説明"]?.rich_text?.map((t) => t.plain_text).join("") ?? "",
-        youtube: props["YouTube"]?.url ?? null,
-        niconico: props["NicoNico"]?.url ?? null,
-        thumbnail: notionCover ?? getYouTubeThumbnail(youtube),
-        createdAt: props["作成日"]?.created_time ?? null,
-        updatedAt: props["更新日"]?.last_edited_time ?? null,
-      };
-    });
+          return {
+            id: page.id,
+            title: props["プロジェクト名"]?.title?.[0]?.plain_text ?? "Untitled",
+            slug: props["slug"]?.rich_text?.[0]?.plain_text ?? page.id,
+            date: props["初発表日"]?.date?.start ?? null,
+            tags: props["タグ"]?.multi_select?.map((t) => t.name) ?? [],
+            category: props["カテゴリ"]?.select?.name ?? null,
+            description: props["説明"]?.rich_text?.map((t) => t.plain_text).join("") ?? "",
+            youtube,
+            niconico: props["NicoNico"]?.url ?? null,
+            thumbnail: notionCover ?? (await getYouTubeThumbnail(youtube)),
+            createdAt: props["作成日"]?.created_time ?? null,
+            updatedAt: props["更新日"]?.last_edited_time ?? null,
+          };
+        })
+      );
+      for (let j = 0; j < resolved.length; j++) {
+        projects[i + j] = resolved[j];
+      }
+    }
 
     // ===== ⑦ 開発モードならキャッシュを保存 =====
     if (isDev) {

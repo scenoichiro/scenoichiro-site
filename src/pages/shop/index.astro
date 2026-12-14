@@ -1,0 +1,51 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import MuseumShop from "../../components/MuseumShop.astro";
+import rawItems from "../../data/shop-items.json";
+import QRCode from "qrcode";
+
+async function makeQrSvg(url: string | undefined): Promise<string> {
+  if (!url) return "";
+  try {
+    const svg = await QRCode.toString(url, {
+      type: "svg",
+      margin: 0,
+      errorCorrectionLevel: "M",
+      color: { dark: "#000000", light: "#00000000" },
+    });
+    return svg
+      .replace(/#000000/gi, "currentColor")
+      .replace(/<path fill="#00000000"[^>]*\/>/gi, "");
+  } catch {
+    return "";
+  }
+}
+
+const items = await Promise.all(
+  rawItems.map(async (item: any) => {
+    const qrSvg = await makeQrSvg(item.url);
+    const variants = Array.isArray(item.variants)
+      ? await Promise.all(
+          item.variants.map(async (v: any) => ({
+            ...v,
+            qrSvg: await makeQrSvg(v.url),
+          }))
+        )
+      : undefined;
+    return { ...item, qrSvg, variants };
+  })
+);
+---
+
+<Layout title="Merchandise ｜ Sceno Ichiro">
+  <main>
+    <MuseumShop items={items} />
+  </main>
+</Layout>
+
+<style>
+  :global(.site-footer),
+  :global(.fixed-logo-icon) {
+    display: none;
+  }
+</style>

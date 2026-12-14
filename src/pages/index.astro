@@ -26,10 +26,161 @@ const latestNewsWorks = projects.filter(project =>
 ---
 
 <Layout title="Sceno Ichiro ｜ website">
+  <!-- Thick white silkscreen ink bevel/emboss filter for ASH Deep Mat cardstock -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+      <defs>
+        <filter id="silkscreen-white-ink" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+          <!-- 1. Convert black line-art into rich matte-satin white silkscreen ink (#edf1f2) -->
+          <feColorMatrix
+            in="SourceGraphic"
+            type="matrix"
+            values="0 0 0 0 0.925
+                    0 0 0 0 0.942
+                    0 0 0 0 0.950
+                    0 0 0 1 0"
+            result="whiteInk"
+          />
+
+          <!-- 2. Domed ink heightmap from blurred SourceAlpha (very subtle silkscreen ink film) -->
+          <feGaussianBlur in="SourceAlpha" stdDeviation="0.8" result="inkDome" />
+
+          <!-- 3. Subtle diffuse shading (delicate ink edge) -->
+          <feDiffuseLighting
+            in="inkDome"
+            surfaceScale="0.6"
+            diffuseConstant="1.02"
+            lighting-color="#ffffff"
+            result="domeLight"
+          >
+            <feDistantLight azimuth="225" elevation="68" />
+          </feDiffuseLighting>
+          <feComposite in="domeLight" in2="SourceAlpha" operator="in" result="domeLightClip" />
+          <feBlend in="whiteInk" in2="domeLightClip" mode="multiply" result="shadedInk" />
+
+          <!-- 4. Whisper-delicate satin silkscreen highlight ridge on upper-left curve -->
+          <feSpecularLighting
+            in="inkDome"
+            surfaceScale="0.65"
+            specularConstant="0.09"
+            specularExponent="32"
+            lighting-color="#ffffff"
+            result="inkSheen"
+          >
+            <feDistantLight azimuth="225" elevation="64" />
+          </feSpecularLighting>
+          <feComposite in="inkSheen" in2="SourceAlpha" operator="in" result="inkSheenClip" />
+          <feComposite in="shadedInk" in2="inkSheenClip" operator="arithmetic" k1="0" k2="1" k3="0.25" k4="0" result="plumpInk" />
+
+          <!-- 5. Whisper-tight contact rim shadow under silkscreen ink onto Deep Mat Ash paper -->
+          <feDropShadow
+            in="plumpInk"
+            dx="0.4"
+            dy="0.65"
+            stdDeviation="0.55"
+            flood-color="#222e35"
+            flood-opacity="0.16"
+          />
+        </filter>
+
+        <!-- Color-preserving silkscreen ink emboss for business-card typography (white & lime-yellow) -->
+        <filter id="silkscreen-ink-emboss" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="0.35" result="txtDome" />
+          <feDiffuseLighting
+            in="txtDome"
+            surfaceScale="0.32"
+            diffuseConstant="1.01"
+            lighting-color="#ffffff"
+            result="txtLight"
+          >
+            <feDistantLight azimuth="225" elevation="72" />
+          </feDiffuseLighting>
+          <feComposite in="txtLight" in2="SourceAlpha" operator="in" result="txtLightClip" />
+          <feBlend in="SourceGraphic" in2="txtLightClip" mode="multiply" result="txtShaded" />
+          <feSpecularLighting
+            in="txtDome"
+            surfaceScale="0.35"
+            specularConstant="0.05"
+            specularExponent="36"
+            lighting-color="#ffffff"
+            result="txtSheen"
+          >
+            <feDistantLight azimuth="225" elevation="68" />
+          </feSpecularLighting>
+          <feComposite in="txtSheen" in2="SourceAlpha" operator="in" result="txtSheenClip" />
+          <feComposite in="txtShaded" in2="txtSheenClip" operator="arithmetic" k1="0" k2="1" k3="0.12" k4="0" result="txtPlump" />
+          <feDropShadow
+            in="txtPlump"
+            dx="0.25"
+            dy="0.4"
+            stdDeviation="0.3"
+            flood-color="#222e35"
+            flood-opacity="0.12"
+          />
+        </filter>
+      </defs>
+    </svg>
+
   <main>
-    <div class="hero-image">
-      <img src="/assets/portrait_header.png" alt="Sceno Ichiro" />
-      <div class="hero-text">ワンシーンの<br />みえる音楽</div>
+    <div class="hero-stage">
+      <div class="hero-card-wrap" id="hero-card-wrap">
+        <!-- Option C: Second peeking Deep Mat Ash invitation card (touch-only) -->
+        <div
+          class="hero-card-under"
+          id="hero-card-under"
+          role="link"
+          tabindex="0"
+          aria-label="招待状カードをタップして Works Gallery へ入る"
+        >
+          <div class="hero-card-face hero-card-under-face">
+            <div class="hero-under-frame">
+              <div class="hero-under-content">
+                <div class="hero-under-meta">
+                  <span class="hero-under-kicker">INVITATION</span>
+                  <span class="hero-under-dot" aria-hidden="true">·</span>
+                  <span class="hero-under-title">WORKS GALLERY</span>
+                </div>
+                <span class="hero-under-cta">TAP TO ENTER &rarr;</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="hero-card"
+          id="hero-card"
+          role="link"
+          tabindex="0"
+          aria-label="名刺をクリックして Works Gallery へ入る"
+        >
+          <div class="hero-card-face hero-card-front">
+            <img src="/assets/portrait_header.png" alt="Sceno Ichiro" class="hero-card-portrait" />
+            <div class="hero-card-copy">
+              <div class="hero-card-name">
+                <span>Sceno</span>
+                <span class="hero-card-name-indent">Ichiro</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-card-face hero-card-back" aria-hidden="true">
+            <div class="hero-back-frame">
+              <div class="hero-back-inner">
+                <span class="hero-back-kicker">INVITATION</span>
+                <span class="hero-back-rule"></span>
+                <span class="hero-back-title">WORKS GALLERY</span>
+                <span class="hero-back-sub">SCENO ICHIRO EXHIBITION</span>
+                <span class="hero-back-enter">
+                  <span id="hero-back-cta-label">CLICK TO ENTER</span>
+                  <span class="hero-back-arrow">&darr;</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="hero-tagline">ワンシーンのみえる音楽</p>
+
       <div class="scroll-indicator" id="scroll-indicator">SCROLL ≫≫</div>
     </div>
     
@@ -108,7 +259,7 @@ const latestNewsWorks = projects.filter(project =>
           ))}
         </div>
         <div class="section-more">
-          <a href="/works/" class="more-button">MORE</a>
+          <a href="/works/?mode=list" class="more-button">MORE</a>
         </div>
       </section>
 
@@ -126,5 +277,80 @@ const latestNewsWorks = projects.filter(project =>
       </section>
     </div>
   </main>
+  <div class="hero-dive-veil" id="hero-dive-veil" aria-hidden="true"></div>
+  <script>
+    const heroCardWrap = document.getElementById("hero-card-wrap");
+    const heroCard = document.getElementById("hero-card");
+    const heroCardUnder = document.getElementById("hero-card-under");
+    const diveVeil = document.getElementById("hero-dive-veil");
+    const backCtaLabel = document.getElementById("hero-back-cta-label");
+
+    let isDiving = false;
+
+    function isTouchMode() {
+      if (document.documentElement.dataset.previewTouch === "true") return true;
+      if (document.documentElement.dataset.previewTouch === "false") return false;
+      return window.matchMedia("(hover: none), (pointer: coarse)").matches;
+    }
+
+    function updateCtaLabel() {
+      if (backCtaLabel) {
+        backCtaLabel.textContent = isTouchMode() ? "TAP TO ENTER" : "CLICK TO ENTER";
+      }
+    }
+
+    function launchGalleryDive() {
+      if (isDiving || !heroCard) return;
+      isDiving = true;
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        window.location.href = "/works/";
+        return;
+      }
+
+      try {
+        sessionStorage.setItem("sceno_card_dive", "1");
+      } catch {}
+
+      const alreadyFlipped =
+        !isTouchMode() &&
+        window.matchMedia("(hover: hover)").matches &&
+        !!heroCardWrap?.matches(":hover");
+
+      document.body.classList.add("is-card-diving");
+      heroCard.classList.add(alreadyFlipped ? "is-diving-from-back" : "is-diving");
+      if (diveVeil) {
+        diveVeil.classList.add(alreadyFlipped ? "is-active-fast" : "is-active");
+      }
+
+      setTimeout(() => {
+        window.location.href = "/works/";
+      }, alreadyFlipped ? 920 : 1240);
+    }
+
+    [heroCard, heroCardUnder].forEach((el) => {
+      if (!el) return;
+      el.addEventListener("click", launchGalleryDive);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          launchGalleryDive();
+        }
+      });
+    });
+
+    window.addEventListener("sceno-preview-touch-change", updateCtaLabel);
+
+    // Reset card cleanly when returning via browser Back button (bfcache)
+    window.addEventListener("pageshow", () => {
+      isDiving = false;
+      document.body.classList.remove("is-card-diving");
+      heroCard?.classList.remove("is-diving", "is-diving-from-back");
+      diveVeil?.classList.remove("is-active", "is-active-fast");
+      updateCtaLabel();
+    });
+
+    updateCtaLabel();
+  </script>
 </Layout>
 
