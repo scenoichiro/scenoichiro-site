@@ -1,18 +1,1067 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import Layout from "../layouts/Layout.astro";
+
+const inquiryTypes = [
+  "楽曲制作のご依頼",
+  "編曲のご依頼",
+  "Mix・マスタリングのご依頼",
+  "劇伴・BGMのご依頼",
+  "その他のお問い合わせ",
+];
+
+const scopeOptions = [
+  "作詞",
+  "作曲",
+  "編曲",
+  "Mix",
+  "マスタリング",
+  "ピアノ演奏",
+  "その他",
+];
 ---
 
 <Layout title="Contact ｜ Sceno Ichiro">
-  <main>
-    <h2>Contact</h2>
-    <div class="form-container" style="max-width: 600px; margin: 0 auto; padding: 2rem 0;">
-      <script src="https://sdk.form.run/js/v2/embed.js" is:inline></script>
-      <div
-        class="formrun-embed"
-        data-formrun-form="@sceno-inquiry"
-        data-formrun-redirect="true"
-      >
-      </div>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Shippori+Mincho:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <main class="ct-main">
+    <div class="ct-layout">
+      <!-- Left Editorial Guide Column -->
+      <aside class="ct-side">
+        <div class="ct-side-top">
+          <p class="ct-kicker">RECEPTION &amp; INQUIRY</p>
+          <h1 class="ct-heading">Contact</h1>
+          <p class="ct-lead">
+            オリジナル楽曲制作・編曲・劇伴・Mix / マスタリングのご相談や、その他のお問い合わせを受け付けています。
+          </p>
+          <p class="ct-sub">
+            まだ構想段階のご相談や、納期・ご予算が未定の場合もお気軽にご記入ください。通常 2〜3 営業日以内にご返信いたします。
+          </p>
+
+          <dl class="ct-notes">
+            <div class="ct-note-row">
+              <dt>SCOPE</dt>
+              <dd>作詞 / 作曲 / 編曲 / Mix / マスタリング / ピアノ演奏</dd>
+            </div>
+            <div class="ct-note-row">
+              <dt>ESTIMATE</dt>
+              <dd>ご相談・お見積りは無料です</dd>
+            </div>
+            <div class="ct-note-row">
+              <dt>SNS</dt>
+              <dd class="ct-sns-links">
+                <a href="https://x.com/sceno_ichiro" target="_blank" rel="noopener noreferrer">X (Twitter) ↗</a>
+                <a href="https://www.youtube.com/@sceno_ichiro" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <a class="ct-corner-brand" href="/" aria-label="Sceno Ichiro Home">
+          <img src="/assets/portrait_header.png" alt="Sceno Ichiro" class="ct-corner-portrait" />
+          <div class="ct-corner-copy">
+            <span class="ct-corner-kicker">OFFICIAL ARCHIVE</span>
+            <span class="ct-corner-name">Sceno Ichiro</span>
+            <span class="ct-corner-sub">music &amp; arrangement</span>
+          </div>
+        </a>
+      </aside>
+
+      <!-- Right Inquiry.db Form Column -->
+      <section class="ct-form-wrap" aria-label="お問い合わせフォーム">
+        <form class="ct-form" id="inquiry-form" novalidate>
+          <!-- 01: Project Type & Scope -->
+          <fieldset class="ct-group">
+            <legend class="ct-group-head">
+              <span class="ct-step">01</span>
+              <span class="ct-group-title">ご相談内容</span>
+            </legend>
+
+            <div class="ct-field">
+              <label class="ct-label">
+                ご相談の種類 <span class="ct-req">必須</span>
+              </label>
+              <div class="ct-chips ct-chips--radio" role="radiogroup" aria-label="ご相談の種類">
+                {inquiryTypes.map((type, idx) => (
+                  <label class="ct-chip">
+                    <input
+                      type="radio"
+                      name="ご相談の種類"
+                      value={type}
+                      required
+                      checked={idx === 0}
+                    />
+                    <span>{type}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div class="ct-field">
+              <label class="ct-label">
+                担当してほしい内容 <span class="ct-opt">複数選択可</span>
+              </label>
+              <div class="ct-chips" role="group" aria-label="担当してほしい内容">
+                {scopeOptions.map((opt) => (
+                  <label class="ct-chip">
+                    <input type="checkbox" name="担当してほしい内容" value={opt} />
+                    <span>{opt}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div class="ct-field">
+              <label class="ct-label" for="f-subject">
+                件名（プロジェクト名・仮でOK） <span class="ct-req">必須</span>
+              </label>
+              <input
+                id="f-subject"
+                name="件名（プロジェクト名・仮でOK）"
+                type="text"
+                required
+                placeholder="例：オリジナル楽曲制作のご相談 / 新規BGM制作について"
+                autocomplete="off"
+              />
+            </div>
+          </fieldset>
+
+          <!-- 02: Specifications -->
+          <fieldset class="ct-group">
+            <legend class="ct-group-head">
+              <span class="ct-step">02</span>
+              <span class="ct-group-title">制作の目安</span>
+              <span class="ct-group-hint">決まっている範囲で構いません</span>
+            </legend>
+
+            <div class="ct-grid-2">
+              <div class="ct-field">
+                <label class="ct-label" for="f-usage">用途・公開時期</label>
+                <input
+                  id="f-usage"
+                  name="用途・公開時期"
+                  type="text"
+                  placeholder="例：YouTube公開・2026年秋頃"
+                />
+              </div>
+
+              <div class="ct-field">
+                <label class="ct-label" for="f-length">曲数・尺</label>
+                <input
+                  id="f-length"
+                  name="曲数・尺"
+                  type="text"
+                  placeholder="例：1曲・4分程度 / BGM 3曲"
+                />
+              </div>
+
+              <div class="ct-field">
+                <label class="ct-label" for="f-deadline">希望納期（時期の目安でも可）</label>
+                <input
+                  id="f-deadline"
+                  name="希望納期（時期の目安でも可）"
+                  type="text"
+                  placeholder="例：2026年9月末頃 / 応相談"
+                />
+              </div>
+
+              <div class="ct-field">
+                <label class="ct-label" for="f-budget">ご予算（目安・応相談でも可）</label>
+                <input
+                  id="f-budget"
+                  name="ご予算（目安・応相談でも可）"
+                  type="text"
+                  placeholder="例：応相談 / ○○万円前後"
+                />
+              </div>
+            </div>
+
+            <div class="ct-field">
+              <label class="ct-label" for="f-ref">参考URL</label>
+              <input
+                id="f-ref"
+                name="参考URL"
+                type="url"
+                placeholder="https://（イメージに近い楽曲・企画ページなど）"
+              />
+            </div>
+
+            <div class="ct-field">
+              <label class="ct-label" for="f-detail">
+                詳細 <span class="ct-req">必須</span>
+              </label>
+              <textarea
+                id="f-detail"
+                name="詳細"
+                rows="6"
+                required
+                placeholder="作品の世界観・雰囲気・編成のイメージや、ご質問内容などをご自由にご記入ください。"
+              ></textarea>
+            </div>
+          </fieldset>
+
+          <!-- 03: Contact Info -->
+          <fieldset class="ct-group">
+            <legend class="ct-group-head">
+              <span class="ct-step">03</span>
+              <span class="ct-group-title">ご連絡先</span>
+            </legend>
+
+            <div class="ct-grid-2">
+              <div class="ct-field">
+                <label class="ct-label" for="f-name">
+                  お名前 <span class="ct-req">必須</span>
+                </label>
+                <input
+                  id="f-name"
+                  name="お名前"
+                  type="text"
+                  required
+                  placeholder="例：山田 太郎（活動名可）"
+                  autocomplete="name"
+                />
+              </div>
+
+              <div class="ct-field">
+                <label class="ct-label" for="f-org">団体名</label>
+                <input
+                  id="f-org"
+                  name="団体名"
+                  type="text"
+                  placeholder="例：〇〇劇団 / 個人"
+                  autocomplete="organization"
+                />
+              </div>
+
+              <div class="ct-field">
+                <label class="ct-label" for="f-email">
+                  メールアドレス <span class="ct-req">必須</span>
+                </label>
+                <input
+                  id="f-email"
+                  name="メールアドレス"
+                  type="email"
+                  required
+                  placeholder="name@example.com"
+                  autocomplete="email"
+                />
+              </div>
+
+              <div class="ct-field">
+                <label class="ct-label" for="f-other-contact">その他の連絡先（Discord・Xなど）</label>
+                <input
+                  id="f-other-contact"
+                  name="その他の連絡先（Discord・Xなど）"
+                  type="text"
+                  placeholder="例：@account / Discord ID"
+                />
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="ct-honeypot" aria-hidden="true">
+            <label for="f-website">Website</label>
+            <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <p class="ct-error" id="ct-error" role="alert" hidden></p>
+
+          <div class="ct-submit-row">
+            <button type="submit" class="ct-submit" id="ct-submit-btn">
+              <span id="ct-submit-label">SEND INQUIRY</span>
+              <span class="ct-submit-arrow" aria-hidden="true">&rarr;</span>
+            </button>
+            <p class="ct-submit-note">
+              送信後、ご入力いただいたメールアドレス宛に内容の控えを自動送信します。
+            </p>
+          </div>
+        </form>
+
+        <!-- Confirmation state -->
+        <div class="ct-done" id="ct-done" hidden>
+          <p class="ct-done-kicker">INQUIRY RECEIVED</p>
+          <h2 class="ct-done-title">お問い合わせを受け付けました</h2>
+          <p class="ct-done-desc">
+            ご連絡ありがとうございます。内容を確認のうえ、2〜3 営業日以内にご返信いたします。
+          </p>
+          <dl class="ct-done-summary" id="ct-done-summary"></dl>
+          <p class="ct-done-devnote" id="ct-done-note" hidden></p>
+          <div class="ct-done-actions">
+            <button type="button" class="ct-btn-secondary" id="ct-reset-btn">新しいお問い合わせを作成</button>
+            <a href="/works/" class="ct-btn-link">WORKS GALLERY へ &rarr;</a>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
+
+  <script>
+    const form = document.getElementById("inquiry-form");
+    const errEl = document.getElementById("ct-error");
+    const doneEl = document.getElementById("ct-done");
+    const doneNoteEl = document.getElementById("ct-done-note");
+    const summaryEl = document.getElementById("ct-done-summary");
+    const resetBtn = document.getElementById("ct-reset-btn");
+    const submitBtn = document.getElementById("ct-submit-btn");
+    const submitLabel = document.getElementById("ct-submit-label");
+
+    function showError(msg) {
+      if (!errEl) return;
+      errEl.textContent = msg;
+      errEl.hidden = !msg;
+    }
+
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        showError("");
+
+        const fd = new FormData(form);
+        const payload = {
+          inquiryType: String(fd.get("ご相談の種類") || "").trim(),
+          scopes: fd.getAll("担当してほしい内容").map(String),
+          subject: String(fd.get("件名（プロジェクト名・仮でOK）") || "").trim(),
+          name: String(fd.get("お名前") || "").trim(),
+          org: String(fd.get("団体名") || "").trim(),
+          email: String(fd.get("メールアドレス") || "").trim(),
+          otherContact: String(fd.get("その他の連絡先（Discord・Xなど）") || "").trim(),
+          usage: String(fd.get("用途・公開時期") || "").trim(),
+          length: String(fd.get("曲数・尺") || "").trim(),
+          deadline: String(fd.get("希望納期（時期の目安でも可）") || "").trim(),
+          budget: String(fd.get("ご予算（目安・応相談でも可）") || "").trim(),
+          refUrl: String(fd.get("参考URL") || "").trim(),
+          detail: String(fd.get("詳細") || "").trim(),
+          website: String(fd.get("website") || "").trim(),
+        };
+
+        if (!payload.subject) {
+          showError("件名（プロジェクト名・仮でOK）をご入力ください。");
+          document.getElementById("f-subject")?.focus();
+          return;
+        }
+        if (!payload.detail) {
+          showError("詳細をご入力ください。");
+          document.getElementById("f-detail")?.focus();
+          return;
+        }
+        if (!payload.name) {
+          showError("お名前をご入力ください。");
+          document.getElementById("f-name")?.focus();
+          return;
+        }
+        if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+          showError("有効なメールアドレスをご入力ください。");
+          document.getElementById("f-email")?.focus();
+          return;
+        }
+        if (payload.refUrl && !/^https?:\/\//i.test(payload.refUrl)) {
+          showError("参考URLは https:// または http:// から始まる形式で入力してください。");
+          document.getElementById("f-ref")?.focus();
+          return;
+        }
+
+        if (submitBtn) submitBtn.disabled = true;
+        if (submitLabel) submitLabel.textContent = "SENDING…";
+
+        let statusNote = "";
+        try {
+          const res = await fetch("/api/inquiry", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (res.status === 404) {
+            // Local astro dev preview (Worker not attached)
+            statusNote = "※ ローカルプレビュー環境のため実送信はスキップしました（Cloudflare Workers 上では Notion Inquiry.db への登録と控えメール送信が実行されます）。";
+          } else {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+              throw new Error(data.error || "送信に失敗しました。時間をおいて再度お試しください。");
+            }
+            statusNote = data.emailed
+              ? `${payload.email} 宛にお問い合わせ内容の控えメールをお送りしました。`
+              : "";
+          }
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "送信中にエラーが発生しました。");
+          if (submitBtn) submitBtn.disabled = false;
+          if (submitLabel) submitLabel.textContent = "SEND INQUIRY";
+          return;
+        }
+
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitLabel) submitLabel.textContent = "SEND INQUIRY";
+
+        const rows = [
+          ["ご相談の種類", payload.inquiryType],
+          ["担当してほしい内容", payload.scopes.join(" / ")],
+          ["件名", payload.subject],
+          ["用途・公開時期", payload.usage],
+          ["曲数・尺", payload.length],
+          ["希望納期", payload.deadline],
+          ["ご予算", payload.budget],
+          ["参考URL", payload.refUrl],
+          ["お名前", payload.org ? `${payload.name}（${payload.org}）` : payload.name],
+          ["メールアドレス", payload.email],
+          ["その他の連絡先", payload.otherContact],
+          ["詳細", payload.detail],
+        ].filter(([, v]) => Boolean(v));
+
+        if (summaryEl) {
+          summaryEl.innerHTML = rows
+            .map(
+              ([k, v]) =>
+                `<div class="ct-done-row"><dt>${k}</dt><dd>${v
+                  .replace(/&/g, "&amp;")
+                  .replace(/</g, "&lt;")
+                  .replace(/>/g, "&gt;")}</dd></div>`
+            )
+            .join("");
+        }
+
+        if (doneNoteEl) {
+          doneNoteEl.textContent = statusNote;
+          doneNoteEl.hidden = !statusNote;
+        }
+
+        form.hidden = true;
+        if (doneEl) doneEl.hidden = false;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    resetBtn?.addEventListener("click", () => {
+      form?.reset();
+      showError("");
+      if (doneEl) doneEl.hidden = true;
+      if (form) form.hidden = false;
+    });
+  </script>
 </Layout>
+
+<style>
+  .ct-main {
+    --ct-ink: #2a2620;
+    --ct-muted: rgba(42, 38, 32, 0.62);
+    --ct-line: rgba(42, 38, 32, 0.16);
+    --ct-surface: rgba(255, 250, 240, 0.62);
+    --ct-input-bg: rgba(255, 252, 245, 0.86);
+    --ct-accent: #fc6532;
+    padding: clamp(28px, 4.5vh, 52px) 0 clamp(64px, 9vh, 108px);
+    color: var(--ct-ink);
+  }
+
+  .ct-main :global(.reveal),
+  .ct-layout,
+  .ct-form-wrap {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .ct-layout {
+    display: grid;
+    grid-template-columns: minmax(240px, 310px) minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: start;
+  }
+
+  /* Left sticky editorial column */
+  .ct-side {
+    position: sticky;
+    top: 108px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100dvh - 180px);
+    gap: 2.5rem;
+  }
+
+  .ct-kicker {
+    font-family: "Jost", sans-serif;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    color: var(--ct-accent);
+    margin: 0 0 0.55rem;
+  }
+
+  .ct-heading {
+    font-family: "Jost", sans-serif;
+    font-size: clamp(1.9rem, 3.2vw, 2.4rem);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    margin: 0 0 1.2rem;
+    line-height: 1.15;
+    color: var(--ct-ink);
+  }
+
+  .ct-lead {
+    font-family: "Shippori Mincho", "Zen Kaku Gothic New", serif;
+    font-size: 0.92rem;
+    line-height: 1.95;
+    letter-spacing: 0.05em;
+    margin: 0 0 0.85rem;
+    color: var(--ct-ink);
+  }
+
+  .ct-sub {
+    font-size: 0.8rem;
+    line-height: 1.85;
+    color: var(--ct-muted);
+    margin: 0 0 1.8rem;
+  }
+
+  .ct-notes {
+    margin: 0;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--ct-line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .ct-note-row dt {
+    font-family: "Jost", sans-serif;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    color: var(--ct-muted);
+    margin-bottom: 0.2rem;
+  }
+
+  .ct-note-row dd {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.65;
+    color: var(--ct-ink);
+  }
+
+  .ct-sns-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .ct-sns-links a {
+    color: var(--ct-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--ct-line);
+    padding-bottom: 1px;
+    font-family: "Jost", sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .ct-sns-links a:hover {
+    color: var(--ct-accent);
+    border-color: var(--ct-accent);
+  }
+
+  /* Bottom-left corner signature matching Works & Merchandise */
+  .ct-corner-brand {
+    width: 192px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.42rem;
+    text-decoration: none;
+    color: var(--ct-ink);
+    transition: opacity 0.25s ease;
+  }
+  .ct-corner-brand:hover { opacity: 0.78; }
+  .ct-corner-portrait {
+    width: 92px;
+    height: auto;
+    display: block;
+    margin-left: -4px;
+    opacity: 0.88;
+    filter: brightness(0.18);
+    transition: filter 0.3s ease, opacity 0.3s ease;
+  }
+  .ct-corner-copy {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--ct-line);
+  }
+  .ct-corner-kicker {
+    font-family: "DIN Alternate", "Barlow", sans-serif;
+    font-size: 0.56rem;
+    font-weight: 600;
+    letter-spacing: 0.26em;
+    color: var(--ct-muted);
+    margin-bottom: 0.14rem;
+  }
+  .ct-corner-name {
+    font-family: "DIN Alternate", "Barlow", sans-serif;
+    font-size: 1.56rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    color: var(--ct-ink);
+  }
+  .ct-corner-sub {
+    font-family: "EB Garamond", serif;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    color: var(--ct-muted);
+    margin-top: 0.2rem;
+  }
+
+  /* Right Form */
+  .ct-form-wrap {
+    background: var(--ct-surface);
+    border: 1px solid var(--ct-line);
+    border-radius: 18px;
+    padding: clamp(22px, 3.6vw, 42px);
+    box-shadow: 0 12px 36px rgba(42, 34, 22, 0.06);
+  }
+
+  .ct-form[hidden],
+  .ct-done[hidden] {
+    display: none;
+  }
+
+  .ct-group {
+    border: none;
+    padding: 0 0 1.9rem;
+    margin: 0 0 1.9rem;
+    border-bottom: 1px dotted var(--ct-line);
+  }
+
+  .ct-group:last-of-type {
+    border-bottom: none;
+    padding-bottom: 0.4rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .ct-group-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.55rem 0.75rem;
+    padding: 0;
+    margin-bottom: 1.25rem;
+    width: 100%;
+  }
+
+  .ct-step {
+    font-family: "Jost", sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: var(--ct-accent);
+  }
+
+  .ct-group-title {
+    font-family: "Shippori Mincho", "Zen Kaku Gothic New", serif;
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--ct-ink);
+  }
+
+  .ct-group-hint {
+    font-size: 0.72rem;
+    color: var(--ct-muted);
+    margin-left: auto;
+  }
+
+  .ct-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 1.2rem;
+  }
+
+  .ct-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .ct-grid-2 .ct-field {
+    margin-bottom: 0;
+  }
+
+  .ct-grid-2 {
+    margin-bottom: 1.15rem;
+  }
+
+  .ct-field:last-child {
+    margin-bottom: 0;
+  }
+
+  .ct-label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: var(--ct-ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .ct-req {
+    font-family: "Zen Kaku Gothic New", sans-serif;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ct-accent);
+  }
+
+  .ct-opt {
+    font-size: 0.66rem;
+    color: var(--ct-muted);
+    font-weight: 400;
+  }
+
+  .ct-field input[type="text"],
+  .ct-field input[type="email"],
+  .ct-field input[type="url"],
+  .ct-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: "Zen Kaku Gothic New", "Jost", sans-serif;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--ct-ink);
+    background: var(--ct-input-bg);
+    border: 1px solid var(--ct-line);
+    border-radius: 10px;
+    padding: 0.68rem 0.88rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  .ct-field textarea {
+    resize: vertical;
+    min-height: 132px;
+  }
+
+  .ct-field input::placeholder,
+  .ct-field textarea::placeholder {
+    color: var(--ct-muted);
+    opacity: 0.72;
+  }
+
+  .ct-field input:focus,
+  .ct-field textarea:focus {
+    border-color: var(--ct-accent);
+    box-shadow: 0 0 0 3px rgba(252, 101, 50, 0.12);
+  }
+
+  /* Selectable chip controls for Inquiry Type & Scope */
+  .ct-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.48rem;
+  }
+
+  .ct-chip {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .ct-chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ct-chip span {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.46rem 0.92rem;
+    border-radius: 999px;
+    border: 1px solid var(--ct-line);
+    background: var(--ct-input-bg);
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: var(--ct-ink);
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .ct-chip:hover span {
+    border-color: rgba(42, 38, 32, 0.45);
+  }
+
+  .ct-chip input:checked + span {
+    background: var(--ct-ink);
+    border-color: var(--ct-ink);
+    color: #fff9ec;
+    font-weight: 600;
+  }
+
+  .ct-chip input:focus-visible + span {
+    outline: 2px solid var(--ct-accent);
+    outline-offset: 2px;
+  }
+
+  .ct-honeypot {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ct-error {
+    margin: 0 0 1rem;
+    padding: 0.72rem 1rem;
+    border-radius: 10px;
+    border: 1px solid rgba(252, 101, 50, 0.45);
+    background: rgba(252, 101, 50, 0.08);
+    color: #c83e12;
+    font-size: 0.8rem;
+  }
+
+  .ct-submit-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem 1.4rem;
+    padding-top: 0.4rem;
+  }
+
+  .ct-submit {
+    appearance: none;
+    border: 1px solid var(--ct-ink);
+    background: var(--ct-ink);
+    color: #fff9ec;
+    font-family: "Jost", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    padding: 0.85rem 2rem;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.18s ease;
+  }
+
+  .ct-submit:hover {
+    background: var(--ct-accent);
+    border-color: var(--ct-accent);
+  }
+
+  .ct-submit:active {
+    transform: scale(0.97);
+  }
+
+  .ct-submit-note {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--ct-muted);
+    line-height: 1.6;
+  }
+
+  /* Confirmation view */
+  .ct-done-kicker {
+    font-family: "Jost", sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    color: var(--ct-accent);
+    margin: 0 0 0.45rem;
+  }
+
+  .ct-done-title {
+    font-family: "Shippori Mincho", serif;
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin: 0 0 0.8rem;
+    color: var(--ct-ink);
+  }
+
+  .ct-done-desc {
+    font-size: 0.86rem;
+    line-height: 1.9;
+    color: var(--ct-muted);
+    margin: 0 0 1.5rem;
+  }
+
+  .ct-done-summary {
+    margin: 0 0 1.2rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--ct-line);
+    background: var(--ct-input-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .ct-done-summary :global(.ct-done-row) {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    gap: 0.5rem 1rem;
+    font-size: 0.82rem;
+    line-height: 1.65;
+  }
+
+  .ct-done-summary :global(dt) {
+    color: var(--ct-muted);
+    font-size: 0.74rem;
+  }
+
+  .ct-done-summary :global(dd) {
+    margin: 0;
+    color: var(--ct-ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .ct-done-devnote {
+    font-size: 0.72rem;
+    color: var(--ct-muted);
+    margin: 0 0 1.5rem;
+    line-height: 1.7;
+  }
+
+  .ct-done-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.4rem;
+  }
+
+  .ct-btn-secondary {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--ct-line);
+    color: var(--ct-ink);
+    border-radius: 999px;
+    padding: 0.65rem 1.35rem;
+    font-family: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .ct-btn-secondary:hover {
+    border-color: var(--ct-ink);
+  }
+
+  .ct-btn-link {
+    font-family: "Jost", "Zen Kaku Gothic New", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: var(--ct-accent);
+    text-decoration: none;
+  }
+
+  /* ===== ASH Theme ===== */
+  :global(html[data-site-theme="ash"]) .ct-main {
+    --ct-ink: #f3efe6;
+    --ct-muted: rgba(243, 239, 230, 0.66);
+    --ct-line: rgba(243, 239, 230, 0.18);
+    --ct-surface: rgba(54, 56, 53, 0.78);
+    --ct-input-bg: rgba(38, 40, 38, 0.78);
+    --ct-accent: #dbe863;
+  }
+
+  :global(html[data-site-theme="ash"]) .ct-form-wrap {
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.28);
+  }
+
+  :global(html[data-site-theme="ash"]) .ct-corner-portrait {
+    filter: invert(1) sepia(0.08) brightness(0.95);
+    opacity: 0.92;
+  }
+
+  :global(html[data-site-theme="ash"]) .ct-field input:focus,
+  :global(html[data-site-theme="ash"]) .ct-field textarea:focus {
+    box-shadow: 0 0 0 3px rgba(219, 232, 99, 0.16);
+  }
+
+  :global(html[data-site-theme="ash"]) .ct-chip:hover span {
+    border-color: rgba(243, 239, 230, 0.48);
+  }
+
+  :global(html[data-site-theme="ash"]) .ct-chip input:checked + span {
+    background: #dbe863;
+    border-color: #dbe863;
+    color: #242625;
+  }
+
+  :global(html[data-site-theme="ash"]) .ct-submit {
+    background: #dbe863;
+    border-color: #dbe863;
+    color: #242625;
+  }
+
+  :global(html[data-site-theme="ash"]) .ct-submit:hover {
+    background: #f3efe6;
+    border-color: #f3efe6;
+    color: #242625;
+  }
+
+  :global(html[data-site-theme="ash"]) .ct-error {
+    border-color: rgba(219, 232, 99, 0.45);
+    background: rgba(219, 232, 99, 0.1);
+    color: #dbe863;
+  }
+
+  /* Responsive: Tablet & Phone */
+  @media (max-width: 900px) {
+    .ct-layout {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    .ct-side {
+      position: static;
+      min-height: auto;
+      gap: 1.2rem;
+    }
+
+    .ct-corner-brand {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .ct-main {
+      padding: 20px 0 88px;
+    }
+
+    .ct-form-wrap {
+      padding: 20px 16px 24px;
+      border-radius: 14px;
+    }
+
+    .ct-grid-2 {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .ct-group-hint {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    .ct-submit {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .ct-done-summary :global(.ct-done-row) {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+    }
+  }
+</style>

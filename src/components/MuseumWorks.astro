@@ -1,0 +1,3486 @@
+---
+import QRCode from "qrcode";
+
+interface Project {
+  id: string;
+  title: string;
+  slug: string;
+  date: string | null;
+  tags: string[];
+  category: string | null;
+  description: string;
+  youtube: string | null;
+  niconico: string | null;
+  thumbnail: string | null;
+}
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+
+// Generate crisp static SVG QR codes at build time for works with YouTube / NicoNico URLs
+const clientProjects = await Promise.all(
+  projects.map(async (p) => {
+    const qrUrl = p.youtube || p.niconico || null;
+    const qrLabel = p.youtube ? "YouTube" : (p.niconico ? "NicoNico" : null);
+    let qrSvg: string | null = null;
+    if (qrUrl) {
+      try {
+        const rawSvg = await QRCode.toString(qrUrl, {
+          type: "svg",
+          margin: 0,
+          errorCorrectionLevel: "M",
+          color: { dark: "#000000", light: "#0000" },
+        });
+        qrSvg = rawSvg.replaceAll("#000000", "currentColor");
+      } catch {
+        qrSvg = null;
+      }
+    }
+    return { ...p, qrUrl, qrLabel, qrSvg };
+  })
+);
+
+const tagOrder = ["ボーカル楽曲制作","劇伴/BGM","カバーINST制作","Mix","Key.","コンピ参加","個人リリース","自主制作音源","イベント・ライブ","楽曲制作","編曲"];
+const tagColors: Record<string, string> = {
+  "ボーカル楽曲制作": "#d4694a",
+  "劇伴/BGM": "#d6b15c",
+  "カバーINST制作": "#e8e1d3",
+  "Mix": "#95a3b0",
+  "Key.": "#6ea88c",
+  "コンピ参加": "#b86576",
+  "個人リリース": "#6094ad",
+  "自主制作音源": "#cf9552",
+  "イベント・ライブ": "#9879b3",
+  "楽曲制作": "#c77d56",
+  "編曲": "#7b9c6e",
+};
+const tagColor = (t: string) => {
+  if (tagColors[t]) return tagColors[t];
+  let h = 0;
+  for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${h} 36% 60%)`;
+};
+const years = [...new Set(projects.map(p => p.date?.slice(0,4)).filter(Boolean))].sort().reverse() as string[];
+const tags = [...new Set(projects.flatMap(p => p.tags))].sort((a,b)=>{
+  const ia = tagOrder.indexOf(a), ib = tagOrder.indexOf(b);
+  if (ia===-1 && ib===-1) return a.localeCompare(b,"ja");
+  if (ia===-1) return 1; if (ib===-1) return -1; return ia-ib;
+});
+const yearCount = (y:string)=>projects.filter(p=>p.date?.startsWith(y)).length;
+const tagCount = (t:string)=>projects.filter(p=>p.tags.includes(t)).length;
+const byYear = years.map(y=>({year:y, items:projects.map((p,i)=>({p,i})).filter(({p})=>p.date?.startsWith(y))}));
+const noDate = projects.map((p,i)=>({p,i})).filter(({p})=>!p.date);
+const monthDay = (d:string|null)=>d ? d.slice(5).replace("-",".") : "";
+---
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Quicksand:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet" />
+
+<section class="museum" id="museum" data-mode="gallery" data-gallery-theme="ash" aria-label="Works museum">
+  <script is:inline>
+    (function () {
+      try {
+        var t = localStorage.getItem("sceno_gallery_theme");
+        var el = document.getElementById("museum");
+        if (el && (t === "cream" || t === "ash")) el.dataset.galleryTheme = t;
+        var m = new URLSearchParams(location.search).get("mode");
+        if (el && (m === "list" || m === "index" || m === "gallery")) {
+          el.dataset.mode = m;
+        }
+        if (el && sessionStorage.getItem("sceno_card_dive") === "1") {
+          el.dataset.diveArrival = "1";
+          document.documentElement.classList.add("has-vt");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <div class="m-dive-arrival" id="m-dive-arrival" aria-hidden="true"></div>
+  <div class="m-toolbar">
+    <h1>Works</h1>
+    <span class="m-count" id="m-count">{projects.length} works</span>
+    <label class="m-search">
+      <span class="sr-only">作品を検索</span>
+      <input id="m-search" type="search" placeholder="Search…" autocomplete="off" />
+    </label>
+  </div>
+
+  <div class="m-body">
+    <aside class="m-filters" aria-label="絞り込み">
+      <!-- Mobile-only dropdown filter triggers (<= 760px) -->
+      <div class="m-mobile-filters">
+        <div class="m-dd" data-dd="year">
+          <button type="button" class="m-dd-trigger" id="dd-year-btn" aria-expanded="false" aria-controls="dd-year-menu">
+            <span class="m-dd-label" id="dd-year-label">発表年でフィルタ</span>
+            <span class="m-dd-caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="m-dd-menu" id="dd-year-menu" hidden>
+            <button type="button" class="m-dd-item m-year is-active" data-year="">
+              <span>すべて</span><small>{projects.length}</small>
+            </button>
+            {years.map(y=>(
+              <button type="button" class="m-dd-item m-year" data-year={y}>
+                <span>{y}</span><small>{yearCount(y)}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="m-dd" data-dd="tag">
+          <button type="button" class="m-dd-trigger" id="dd-tag-btn" aria-expanded="false" aria-controls="dd-tag-menu">
+            <span class="m-dd-label" id="dd-tag-label">カテゴリでフィルタ</span>
+            <span class="m-dd-caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="m-dd-menu m-dd-menu--right" id="dd-tag-menu" hidden>
+            <button type="button" class="m-dd-item m-tag is-active" data-tag="">
+              <span>すべて</span><small>{projects.length}</small>
+            </button>
+            {tags.map(t=>(
+              <button type="button" class="m-dd-item m-tag" data-tag={t}>
+                <span class="m-cat-dot" style={`--dot:${tagColor(t)}`} aria-hidden="true"></span>
+                <span class="m-dd-item-name">{t}</span>
+                <small>{tagCount(t)}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div class="m-filters-scroll">
+        <div class="m-filter-group">
+          <h2>YEAR:</h2>
+          <button class="m-year is-active" data-year="">ALL <small>{projects.length}</small></button>
+          {years.map(y=>(
+            <button class="m-year" data-year={y}><span class="m-year-num">{y}</span><small>{yearCount(y)}</small></button>
+          ))}
+        </div>
+        <div class="m-filter-group">
+          <h2>CATEGORY:</h2>
+          <button class="m-tag is-active" data-tag="">ALL <small>{projects.length}</small></button>
+          {tags.map(t=>(
+            <button class="m-tag" data-tag={t}><span class="m-cat-dot" style={`--dot:${tagColor(t)}`} aria-hidden="true"></span><span>{t}</span><small>{tagCount(t)}</small></button>
+          ))}
+        </div>
+      </div>
+      <a class="m-corner-brand" href="/" aria-label="Sceno Ichiro Home">
+        <img src="/assets/portrait_header.png" alt="Sceno Ichiro" class="m-corner-portrait" />
+        <div class="m-corner-copy">
+          <span class="m-corner-kicker">OFFICIAL ARCHIVE</span>
+          <span class="m-corner-name">Sceno Ichiro</span>
+          <span class="m-corner-sub">works &amp; discography</span>
+        </div>
+      </a>
+    </aside>
+
+    <div class="m-stage">
+      <div class="m-panel m-gallery" id="panel-gallery">
+        <div class="m-canvas" id="m-canvas" aria-label="回廊。ドラッグまたはスクロールで歩き、額をクリックすると近づきます"></div>
+        <div class="m-walk-dof" aria-hidden="true"></div>
+        <div class="m-focus-dof" aria-hidden="true"></div>
+        <div class="m-pill" id="m-pill" hidden></div>
+        <button class="m-focus-arrow m-focus-arrow--left" id="focus-prev" aria-label="次の作品へ">&#8249;</button>
+        <button class="m-focus-arrow m-focus-arrow--right" id="focus-next" aria-label="前の作品へ">&#8250;</button>
+        <p class="m-empty" id="gallery-empty" hidden>該当する作品はまだありません</p>
+      </div>
+
+      <div class="m-panel m-list" id="panel-list" hidden>
+        <div class="m-zoom" aria-label="表示率">
+          <button id="zoom-out" aria-label="小さく表示">−</button>
+          <input id="zoom-range" type="range" min="150" max="430" step="1" value="285" aria-label="カードの大きさ" />
+          <button id="zoom-in" aria-label="大きく表示">＋</button>
+        </div>
+        <div class="m-grid" id="m-grid">
+          {projects.map((p,i)=>{
+            const dotCount = p.tags.length;
+            const maskLayers = dotCount > 0
+              ? p.tags.map((_, k) => `radial-gradient(circle at calc(100% - ${2.5 + k * 16}px) 2.5px, transparent 9.2px, #000 9.9px)`).join(", ")
+              : "";
+            const thumbStyle = maskLayers
+              ? `-webkit-mask-image:${maskLayers};mask-image:${maskLayers};-webkit-mask-composite:source-in;mask-composite:intersect;`
+              : undefined;
+            return (
+              <article class="m-card" data-index={i} tabindex="0" role="button" aria-label={p.title}>
+                <div class="m-card-thumb" style={thumbStyle}>
+                  {p.thumbnail
+                    ? <img src={p.thumbnail} alt="" loading="lazy" />
+                    : <span class="m-plate-title">{p.title}</span>}
+                </div>
+                {dotCount > 0 && (
+                  <div class="m-card-dots" aria-label="カテゴリで絞り込む">
+                    {p.tags.map((t) => (
+                      <button
+                        type="button"
+                        class="m-card-dot"
+                        data-dot-tag={t}
+                        aria-label={`${t} で絞り込む`}
+                        style={`--dot:${tagColor(t)}`}
+                      />
+                    ))}
+                  </div>
+                )}
+                <div class="m-card-info">
+                  <div class="m-card-meta"><span>{p.date ?? ""}</span><span>{p.tags.join(" / ")}</span></div>
+                  <h3>{p.title}</h3>
+                  {p.description && <p>{p.description}</p>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        <p class="m-empty" id="list-empty" hidden>該当する作品はまだありません</p>
+      </div>
+
+      <div class="m-panel m-index" id="panel-index" hidden>
+        <div class="m-index-head">
+          <span class="m-index-head-title">WORKS &mdash; INDEX</span>
+          <span class="m-index-head-count" id="m-index-count">{projects.length} WORKS &mdash; CHRONOLOGY</span>
+        </div>
+        {byYear.map(({year,items})=>(
+          <section class="m-index-year" data-year-group={year}>
+            <h2>{year}</h2>
+            <ol>
+              {items.map(({p,i})=>(
+                <li><div class="m-index-row" data-index={i} role="button" tabindex="0">
+                  <span class="m-index-date">{monthDay(p.date)}</span>
+                  <span class="m-index-main">
+                    <span class="m-index-title">{p.title}</span>
+                    {p.description && <span class="m-index-desc">{p.description}</span>}
+                  </span>
+                  <span class="m-index-tags">
+                    {p.tags.map((t) => (
+                      <button
+                        type="button"
+                        class="m-index-tag-btn"
+                        data-dot-tag={t}
+                        style={`--dot:${tagColor(t)}`}
+                        aria-label={`${t} で絞り込む`}
+                      >
+                        <span class="m-cat-dot" aria-hidden="true"></span>
+                        <span>{t}</span>
+                      </button>
+                    ))}
+                  </span>
+                </div></li>
+              ))}
+            </ol>
+          </section>
+        ))}
+        {noDate.length>0 && (
+          <section class="m-index-year" data-year-group="">
+            <h2>&mdash;</h2>
+            <ol>{noDate.map(({p,i})=>(
+              <li><div class="m-index-row" data-index={i} role="button" tabindex="0">
+                <span class="m-index-date"></span>
+                <span class="m-index-main">
+                  <span class="m-index-title">{p.title}</span>
+                  {p.description && <span class="m-index-desc">{p.description}</span>}
+                </span>
+                <span class="m-index-tags">
+                  {p.tags.map((t) => (
+                    <button
+                      type="button"
+                      class="m-index-tag-btn"
+                      data-dot-tag={t}
+                      style={`--dot:${tagColor(t)}`}
+                      aria-label={`${t} で絞り込む`}
+                    >
+                      <span class="m-cat-dot" aria-hidden="true"></span>
+                      <span>{t}</span>
+                    </button>
+                  ))}
+                </span>
+              </div></li>))}
+            </ol>
+          </section>
+        )}
+        <p class="m-empty" id="index-empty" hidden>該当する作品はまだありません</p>
+      </div>
+      <div class="m-dot-pill" id="m-dot-pill" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div class="m-detail" id="m-detail" hidden role="dialog" aria-modal="false" aria-labelledby="detail-title">
+    <div class="m-detail-backdrop" id="detail-backdrop"></div>
+    <div class="m-detail-card">
+      <button class="m-detail-close" id="detail-close" aria-label="閉じる">×</button>
+      <div class="m-detail-thumb" id="detail-thumb"></div>
+      <div class="m-detail-text">
+        <div class="m-detail-head">
+          <p class="m-detail-pos" id="detail-pos"></p>
+          <h2 id="detail-title"></h2>
+          <div class="m-detail-tabs" id="detail-tabs" role="tablist" aria-label="作品情報タブ">
+            <span class="m-tab-indicator" id="detail-tab-indicator" aria-hidden="true"></span>
+            <button type="button" class="m-tab-btn is-active" role="tab" aria-selected="true" data-detail-tab="info">INFO</button>
+            <button type="button" class="m-tab-btn" role="tab" aria-selected="false" data-detail-tab="credit">CREDIT</button>
+            <button type="button" class="m-tab-btn" role="tab" aria-selected="false" data-detail-tab="lyrics">LYRICS</button>
+          </div>
+          <div class="m-detail-rule" aria-hidden="true"></div>
+        </div>
+        <div class="m-detail-panels" id="detail-panels">
+          <div class="m-detail-tabpanel is-active" data-detail-panel="info" role="tabpanel">
+            <div class="m-detail-cols">
+              <div class="m-detail-col-left">
+                <p class="m-detail-meta" id="detail-meta"></p>
+                <div class="m-detail-links" id="detail-links"></div>
+                <button class="m-detail-back" id="detail-back"></button>
+              </div>
+              <div class="m-detail-col-right">
+                <p class="m-detail-desc" id="detail-desc"></p>
+              </div>
+            </div>
+          </div>
+          <div class="m-detail-tabpanel" data-detail-panel="credit" role="tabpanel" hidden>
+            <div class="m-credit-wrap">
+              <dl class="m-credit-list" id="detail-credits"></dl>
+              <p class="m-dummy-note" id="detail-credit-note">※ Notion DB 連携前のサンプル表示</p>
+            </div>
+          </div>
+          <div class="m-detail-tabpanel" data-detail-panel="lyrics" role="tabpanel" hidden>
+            <div class="m-lyrics-wrap">
+              <p class="m-lyrics-body" id="detail-lyrics"></p>
+              <p class="m-dummy-note" id="detail-lyrics-note">※ Notion DB 連携前のサンプル表示</p>
+            </div>
+          </div>
+        </div>
+        <div class="m-detail-qr is-empty" id="detail-qr">
+          <div class="m-qr-text">
+            <span class="m-qr-service" id="detail-qr-service"></span>
+            <span class="m-qr-note">作品の視聴は<br />こちらから</span>
+          </div>
+          <a class="m-qr-code" id="detail-qr-link" target="_blank" rel="noopener noreferrer" aria-label="QRコードで作品を開く"></a>
+        </div>
+      </div>
+      <div class="m-detail-nav" id="detail-nav">
+        <button class="m-detail-step" id="detail-next" aria-label="次の作品へ">
+          <span class="m-detail-step-label">&larr;&nbsp;NEXT</span>
+          <span class="m-detail-step-title" id="detail-next-title"></span>
+        </button>
+        <button class="m-detail-step m-detail-step--right" id="detail-prev" aria-label="前の作品へ">
+          <span class="m-detail-step-label">PREV&nbsp;&rarr;</span>
+          <span class="m-detail-step-title" id="detail-prev-title"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="m-dock" aria-label="館内案内">
+    <button class="m-round" id="dock-prev" aria-label="次の作品へ">←</button>
+    <button class="m-round" id="dock-next" aria-label="前の作品へ">→</button>
+    <div class="m-modes" role="tablist" aria-label="表示モード">
+      <button data-mode-btn="gallery" class="is-active" role="tab" aria-selected="true">GALLERY</button>
+      <button data-mode-btn="list" role="tab" aria-selected="false">LIST</button>
+      <button data-mode-btn="index" role="tab" aria-selected="false">INDEX</button>
+    </div>
+  </nav>
+
+  <script type="application/json" id="museum-data" set:html={JSON.stringify(clientProjects).replace(/</g, "\\u003c")} />
+</section>
+
+<style>
+  .museum{
+    --paper:#f0eee9; --cream:#fff9ec; --ink:#2a2620; --muted:#8a8175;
+    --gold:#c9a45c; --accent:#fc6532; --accent-soft:rgba(252,101,50,.78); --latin:"Quicksand","Zen Kaku Gothic New",sans-serif;
+    position:relative; width:100vw; margin-left:calc(50% - 50vw);
+    height:calc(100dvh - 78px); min-height:540px;
+    display:flex; flex-direction:column; overflow:hidden;
+    background:linear-gradient(180deg,#f4efe4,#efe7d8);
+    color:var(--ink); font-family:"Zen Kaku Gothic New",sans-serif; letter-spacing:.04em;
+  }
+  .museum.reveal,.museum.reveal.visible,.museum .reveal{opacity:1 !important; transform:none !important; transition:none !important;}
+  /* Seamless arrival veil for Home business-card flip-and-dive transition */
+  .m-dive-arrival{position:fixed;inset:0;z-index:300;pointer-events:none;opacity:0;
+    background:#f2e2c4;transition:opacity 1.05s cubic-bezier(.22,1,.36,1);}
+  .museum[data-gallery-theme="ash"] .m-dive-arrival{background:#5c5e5b;}
+  .museum[data-dive-arrival="1"] .m-dive-arrival{opacity:1;}
+  .museum[data-dive-arrival="fade"] .m-dive-arrival{opacity:0;}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+  .m-toolbar{position:relative;display:flex;align-items:center;gap:1.25rem;padding:.65rem clamp(1rem,4vw,3rem);z-index:36;}
+  .m-toolbar h1{font-family:var(--latin);font-size:1.35rem;font-weight:500;letter-spacing:.28em;margin:0;}
+  .m-count{font-family:var(--latin);font-size:.72rem;letter-spacing:.18em;color:var(--muted);}
+  .m-search{margin-left:auto;}
+  .m-search input{font-family:var(--latin);font-size:.85rem;padding:.42rem 1rem;width:min(220px,42vw);
+    border:1px solid rgba(42,38,32,.35);border-radius:999px;background:transparent;color:var(--ink);outline:none;}
+  .m-search input:focus{border-color:var(--ink);}
+  /* Filter pane is a transparent text overlay (mock style): it floats
+     over the corridor with no solid column, and the stage/canvas runs
+     full width behind it. Only the buttons take pointer events, so
+     corridor drag/scroll works everywhere else on the left. */
+  .m-body{flex:1;min-height:0;position:relative;}
+  /* Readability without an opaque sidebar: the pane is wider than the
+     text and carries a cream gradient that is strongest behind the
+     labels and fades to fully transparent at its right edge, so frames
+     passing behind stay visible but never fight the text. */
+  .m-filters{position:absolute;left:0;top:0;bottom:0;width:320px;max-width:88vw;
+    padding:.5rem 0 1.05rem clamp(1rem,4vw,3rem);
+    display:flex;flex-direction:column;justify-content:space-between;gap:.9rem;
+    overflow:hidden;z-index:20;
+    pointer-events:none;
+    background:none;
+    text-shadow:0 1px 10px rgba(255,249,236,.95),0 0 3px rgba(255,249,236,.95),0 0 22px rgba(255,249,236,.8);}
+  .m-filters-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:.6rem;
+    mask-image:linear-gradient(to bottom,#000 0%,#000 88%,transparent 100%);
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 88%,transparent 100%);}
+  .m-mobile-filters{display:none;}
+  .m-filters-scroll::-webkit-scrollbar{display:none;}
+  .museum:not([data-mode="gallery"]) .m-filters{width:calc(192px + clamp(1rem,4vw,3rem));text-shadow:none;}
+  .m-filter-group{width:188px;}
+  .m-filters button,.m-corner-brand{pointer-events:auto;}
+  /* Bottom-left fixed portrait + DIN-style artist signature (shared across GALLERY, LIST, INDEX) */
+  .m-corner-brand{flex:0 0 auto;width:192px;display:flex;flex-direction:column;align-items:flex-start;gap:.42rem;
+    text-decoration:none;color:var(--ink);transition:opacity .25s ease;}
+  .m-corner-brand:hover{opacity:.78;}
+  .m-corner-portrait{width:96px;height:auto;display:block;margin-left:-4px;opacity:.88;filter:brightness(.18);
+    transition:filter .3s ease,opacity .3s ease,transform .35s cubic-bezier(.22,1,.36,1);}
+  .m-corner-brand:hover .m-corner-portrait{transform:translateY(-2px);}
+  .m-corner-copy{display:flex;flex-direction:column;width:100%;padding-top:.35rem;border-top:1px solid rgba(42,38,32,.22);}
+  .m-corner-kicker{font-family:"DIN Alternate","Barlow",var(--latin),sans-serif;font-size:.56rem;font-weight:600;
+    letter-spacing:.26em;color:var(--muted);margin-bottom:.14rem;}
+  .m-corner-name{font-family:"DIN Alternate","Barlow",sans-serif;font-size:1.62rem;font-weight:700;
+    letter-spacing:.04em;line-height:1.05;color:var(--ink);}
+  .m-corner-sub{font-family:"EB Garamond",serif;font-size:.74rem;letter-spacing:.06em;color:var(--muted);margin-top:.2rem;}
+  .m-filter-group{margin-bottom:1.9rem;}
+  /* Mock filter headings: small wide-tracked label with a thin rule
+     underneath spanning the group width. */
+  .m-filter-group h2{font-family:var(--latin);font-size:.66rem;font-weight:600;letter-spacing:.34em;color:rgba(42,38,32,.62);
+    margin:0 0 .8rem;padding:0 0 .55rem 1.05rem;border-bottom:1px solid rgba(42,38,32,.22);}
+  /* Left padding reserves the arrow gutter on every item, so the
+     selected item's arrow appears without shifting the label. */
+  .m-filters button{display:flex;align-items:baseline;gap:.5rem;width:100%;text-align:left;background:none;border:none;
+    padding:.2rem 0 .2rem 1.05rem;color:rgba(42,38,32,.72);cursor:pointer;font-family:inherit;font-size:.84rem;position:relative;
+    transition:color .35s cubic-bezier(.22,1,.36,1),padding-left .35s cubic-bezier(.22,1,.36,1);}
+  .m-filters button small{font-family:var(--latin);font-size:.64rem;color:rgba(42,38,32,.5);
+    transition:color .35s cubic-bezier(.22,1,.36,1);}
+  /* Mock filter hover: the label darkens to ink, nudges a few px into
+     the reserved arrow gutter, a faint arrow slides in at the left
+     (paler than the selected item's solid vermilion one) and the
+     count warms toward the accent. The gutter is always reserved,
+     so nothing else in the pane moves. */
+  @media (hover:hover){
+    .m-filters button:not(.is-active):hover{color:var(--ink);padding-left:1.24rem;}
+    .m-filters button:not(.is-active):hover small{color:var(--accent-soft);}
+    .m-filters button:not(.is-active):hover::before{opacity:.45;transform:translate(0,-54%);}
+  }
+  .m-filters button:focus-visible{outline:1.5px solid rgba(42,38,32,.55);outline-offset:2px;color:var(--ink);}
+  .m-filters button:not(.is-active):focus-visible{padding-left:1.24rem;}
+  .m-filters button:not(.is-active):focus-visible small{color:var(--accent-soft);}
+  .m-filters button:not(.is-active):focus-visible::before{opacity:.45;transform:translate(0,-54%);}
+  /* Selected filter: small arrow to the left of the item instead of
+     an underline, count picked out in the vermilion accent. */
+  .m-filters button::before{content:"\2192";position:absolute;left:0;top:50%;
+    font-family:var(--latin);font-size:.72rem;font-weight:600;line-height:1;color:var(--accent);
+    opacity:0;transform:translate(-4px,-54%);
+    transition:opacity .3s cubic-bezier(.22,1,.36,1),transform .3s cubic-bezier(.22,1,.36,1);}
+  .m-filters button.is-active{color:var(--ink);font-weight:700;}
+  .m-filters button.is-active small{color:var(--accent);font-weight:600;}
+  .m-filters button.is-active::before{opacity:1;transform:translate(0,-54%);}
+  .m-year-num{font-family:var(--latin);font-size:1.15rem;font-weight:500;letter-spacing:.06em;line-height:1.15;}
+  .m-stage{position:absolute;inset:0;min-width:0;}
+  .m-panel{position:absolute;inset:0;transition:opacity .18s ease;}
+  .m-panel[hidden]{display:none;}
+  .museum[data-mode="list"] #panel-gallery,
+  .museum[data-mode="index"] #panel-gallery{display:none;}
+  .museum[data-mode="list"] #panel-list{display:block;}
+  .museum[data-mode="index"] #panel-index{display:block;}
+  .m-panel.is-fading{opacity:0;}
+  .m-canvas{position:absolute;inset:0;cursor:grab;touch-action:none;}
+  .m-canvas:active{cursor:grabbing;}
+  .m-canvas :global(canvas){display:block;width:100%;height:100%;animation:mCanvasIn .45s cubic-bezier(.22,1,.36,1) both;}
+  @keyframes mCanvasIn{from{opacity:0;}to{opacity:1;}}
+  /* Subtle photographic optics: soft lens vignette + ultra-fine film grain to eliminate flat CG banding */
+  .m-canvas::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    background:radial-gradient(ellipse at 50% 48%,transparent 54%,rgba(26,23,19,.15) 100%);}
+  .m-canvas::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;opacity:.038;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+  /* Lightweight peripheral-vision atmospheric softening (smooth multi-stop falloff, zero hard edge) */
+  .m-walk-dof{position:absolute;inset:0;pointer-events:none;z-index:4;
+    opacity:1;transition:opacity .65s cubic-bezier(.22,1,.36,1);
+    background:linear-gradient(to right,
+      transparent 0%,transparent 72%,
+      rgba(30,28,24,.02) 80%,rgba(30,28,24,.055) 89%,
+      rgba(30,28,24,.09) 95%,rgba(30,28,24,.12) 100%);}
+  .m-gallery.is-focused .m-walk-dof{opacity:0;}
+  .m-focus-dof{position:absolute;inset:0;pointer-events:none;z-index:4;
+    opacity:0;transition:opacity .65s cubic-bezier(.22,1,.36,1);
+    background:radial-gradient(ellipse 46% 84% at 50% 50%,
+      transparent 0%,transparent 64%,
+      rgba(30,28,24,.025) 75%,rgba(30,28,24,.065) 86%,
+      rgba(30,28,24,.105) 94%,rgba(30,28,24,.14) 100%);}
+  .m-gallery.is-focused .m-focus-dof{opacity:1;}
+  .m-pill{position:absolute;z-index:15;pointer-events:none;transform:translate(-50%,-160%);
+    background:#1e1b16;color:#fff9ec;font-size:.72rem;letter-spacing:.14em;padding:.42rem .9rem;border-radius:999px;white-space:nowrap;}
+  .m-gap{position:absolute;top:50%;z-index:16;transform:translate(-50%,-50%);}
+  /* Mobile/touch focus-mode minimal bare arrows (‹ / ›), projected into the gap between frames
+     with smooth fade-out while gliding between works and fade-in on arrival. */
+  .m-focus-arrow{
+    display:none;
+    position:absolute;top:50%;z-index:16;transform:translate(-50%,-50%);
+    background:none;border:none;padding:12px 8px;cursor:pointer;
+    font-family:"Jost",sans-serif;font-size:1.65rem;font-weight:300;line-height:1;
+    color:var(--ink);opacity:0;pointer-events:none;
+    transition:opacity .32s cubic-bezier(.22,1,.36,1),transform .22s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .m-focus-arrow.is-visible{opacity:.62;pointer-events:auto;}
+  .m-focus-arrow.is-visible:active{opacity:.95;transform:translate(-50%,-50%) scale(.9);}
+  .m-focus-arrow[hidden]{display:none !important;}
+  @media (max-width:760px),(hover:none),(pointer:coarse){
+    .m-focus-arrow{display:inline-flex;align-items:center;justify-content:center;}
+  }
+  :global(html[data-preview-touch="true"]) .m-focus-arrow{
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  :global(html[data-preview-touch="false"]) .m-focus-arrow{
+    display:none;
+  }
+  /* gap buttons belong to stage-1 focus only; the shared .m-round/.m-gap
+     display:inline-flex below would otherwise override the hidden attribute
+     and leave them visible while walking */
+  .m-gap[hidden]{display:none;}
+  .m-round,.m-gap{width:44px;height:44px;flex:0 0 44px;aspect-ratio:1/1;padding:0;line-height:1;
+    border-radius:50%;border:1.5px solid var(--ink);
+    background:rgba(255,249,236,.85);color:var(--ink);font-size:1rem;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s;}
+  .m-round:hover,.m-gap:hover{background:var(--ink);color:var(--cream);}
+  .m-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:"Shippori Mincho",serif;}
+  .m-empty[hidden]{display:none;}
+  /* LIST/INDEX keep content clear of the overlaying filter text. */
+  .m-list,.m-index{overflow-y:auto;
+    padding:.5rem clamp(1rem,4vw,3rem) 6rem calc(188px + clamp(1rem,4vw,3rem) + .5rem);}
+  .m-zoom{display:flex;align-items:center;gap:.6rem;justify-content:flex-end;margin-bottom:1rem;}
+  .m-zoom button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(42,38,32,.4);background:transparent;cursor:pointer;font-size:1rem;color:var(--ink);}
+  .m-zoom input{width:160px;accent-color:var(--ink);}
+  .m-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--card-w,285px),100%),1fr));gap:1.4rem 1.2rem;}
+  /* LIST hover as in the mock space: card lifts a little, shadow
+     deepens softly, thumbnail scales a touch. EaseOutQuint-like,
+     no bounce, interruptible by nature of CSS transitions. */
+  .m-card{position:relative;cursor:pointer;background:transparent;border-radius:10px;overflow:visible;
+    filter:drop-shadow(0 2px 8px rgba(90,70,40,.11));display:flex;flex-direction:column;
+    transition:transform .35s cubic-bezier(.22,1,.36,1),filter .35s cubic-bezier(.22,1,.36,1);}
+  .m-card[hidden]{display:none;}
+  .m-card:focus-visible{outline:2px solid rgba(42,38,32,.6);outline-offset:4px;
+    transform:translateY(-4px);filter:drop-shadow(0 12px 24px rgba(90,70,40,.2));}
+  @media (hover:hover){
+    .m-card:hover{transform:translateY(-4px);
+      filter:drop-shadow(0 12px 24px rgba(90,70,40,.2));}
+    .m-card:hover .m-card-thumb img{transform:scale(1.045);}
+    .m-card:hover .m-plate-title{transform:scale(1.03);}
+  }
+  .m-card:focus-visible .m-card-thumb img{transform:scale(1.045);}
+  .m-card:focus-visible .m-plate-title{transform:scale(1.03);}
+  .m-card-thumb{position:relative;aspect-ratio:16/9;background:#ffffff;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto;}
+  /* Category color dots: shared between left CATEGORY sidebar and LIST concave corner cutouts */
+  .m-cat-dot{width:7.5px;height:7.5px;border-radius:50%;flex:0 0 auto;align-self:center;
+    background:var(--dot,#999);box-shadow:0 0 0 1px rgba(42,38,32,.2);margin-right:.08rem;}
+  .museum[data-gallery-theme="ash"] .m-cat-dot{box-shadow:0 0 0 1px rgba(255,255,255,.26);}
+  .m-card-dots{position:absolute;top:-3px;right:-3px;z-index:5;display:flex;flex-direction:row-reverse;align-items:center;gap:5px;
+    padding:0;background:none;}
+  .m-card-dot{width:11px;height:11px;padding:0;border:none;border-radius:50%;cursor:pointer;
+    background:var(--dot,#999);
+    box-shadow:0 0 0 1px rgba(42,38,32,.18);
+    transition:transform .2s cubic-bezier(.22,1,.36,1);}
+  .museum[data-gallery-theme="ash"] .m-card-dot{box-shadow:0 0 0 1px rgba(255,255,255,.24);}
+  @media (hover:hover){
+    .m-card-dot:hover{transform:scale(1.32);}
+  }
+  .m-card-dot:focus-visible{outline:1.5px solid rgba(42,38,32,.45);outline-offset:2px;transform:scale(1.2);}
+  /* Floating pill tooltip when hovering a LIST/INDEX category dot (exact GALLERY .m-pill positioning) */
+  .m-dot-pill{position:absolute;z-index:55;pointer-events:none;display:inline-flex;align-items:center;gap:.48rem;
+    background:#1e1b16;color:#fff9ec;font-size:.72rem;letter-spacing:.14em;padding:.42rem .9rem;border-radius:999px;
+    white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.22);
+    opacity:0;transform:translate(-50%,calc(-100% - 6px));
+    transition:opacity .16s ease,transform .16s cubic-bezier(.22,1,.36,1);}
+  .m-dot-pill.is-visible{opacity:1;transform:translate(-50%,calc(-100% - 11px));}
+  .m-dot-pill :global(.m-dot-pill-swatch){width:7px;height:7px;border-radius:50%;flex:0 0 auto;
+    background:var(--dot,#999);box-shadow:0 0 0 1px rgba(255,255,255,.35);}
+  .m-card-thumb img{width:100%;height:100%;object-fit:cover;display:block;
+    transition:transform .35s cubic-bezier(.22,1,.36,1);}
+  /* Portrait flyers / square jackets: show the whole image cleanly on
+     pure white without cropping flyer text away. */
+  .m-card-thumb[data-aspect="portrait"] img,
+  .m-card-thumb[data-aspect="square"] img{object-fit:contain;padding:0;box-sizing:border-box;}
+  .m-plate-title{font-family:"Shippori Mincho",serif;padding:1rem;text-align:center;line-height:1.7;
+    transition:transform .35s cubic-bezier(.22,1,.36,1);}
+  .m-card-info{display:none;}
+  /* INDEX as in the mock space: catalog chronology. Header row with
+     wide-tracked labels over a thin rule, large year numeral in its
+     own left column, and rows carrying a vermilion month.day,
+     mincho title, muted description and right-aligned
+     category, separated by hairlines with generous air. */
+  .m-index-head{display:flex;align-items:baseline;justify-content:space-between;gap:1.5rem;
+    border-bottom:1px solid rgba(42,38,32,.55);padding:.4rem .2rem .75rem;margin-bottom:2.6rem;}
+  .m-index-head-title{font-family:var(--latin);font-size:.78rem;font-weight:600;letter-spacing:.42em;color:var(--ink);}
+  .m-index-head-count{font-family:var(--latin);font-size:.68rem;font-weight:500;letter-spacing:.3em;color:var(--muted);white-space:nowrap;}
+  .m-index-year{display:grid;grid-template-columns:9.5rem 1fr;gap:0 2.2rem;margin-bottom:3.4rem;}
+  .m-index-year[hidden]{display:none;}
+  /* Year numeral sticks within its section while that year's rows
+     scroll past, then releases at the section end so the next year
+     takes over. The INDEX panel is the scroll container; the
+     toolbar sits outside it, so a small top offset is enough. */
+  .m-index-year h2{font-family:var(--latin);font-size:1.85rem;font-weight:500;letter-spacing:.05em;line-height:1.2;margin:.55rem 0 0;
+    position:sticky;top:.85rem;align-self:start;}
+  .m-index-year ol{list-style:none;margin:0;padding:0;min-width:0;}
+  .m-index-row{display:grid;grid-template-columns:3.5rem 1fr auto;gap:0 1.1rem;width:100%;text-align:left;
+    background:none;border:none;border-top:1px solid rgba(42,38,32,.16);padding:1.05rem .2rem;cursor:pointer;
+    font-family:inherit;color:var(--ink);align-items:baseline;
+    transition:background-color .3s cubic-bezier(.22,1,.36,1);}
+  /* Only the latest year's first row drops its top rule (it sits
+     right under the header rule); other years keep theirs.
+     syncListIndex marks that row so filtering moves the treatment
+     to whichever year is currently latest. */
+  .m-index-year li:first-child .m-index-row{border-top-color:rgba(42,38,32,.28);}
+  .m-index-year:first-of-type li:first-child .m-index-row,
+  .m-index-year li .m-index-row.is-first-visible{border-top-color:transparent;}
+  /* INDEX hover as in the mock catalog: gentle cream wash, date and
+     title block ease a few px right, muted text deepens. The rule
+     itself stays put, so the chronology grid never shifts. */
+  .m-index-row:focus-visible{background:rgba(255,249,236,.78);
+    outline:1.5px solid rgba(42,38,32,.5);outline-offset:-1.5px;}
+  .m-index-row:focus-visible .m-index-date,
+  .m-index-row:focus-visible .m-index-main{transform:translateX(5px);}
+  .m-index-row:focus-visible .m-index-desc,
+  .m-index-row:focus-visible .m-index-tags{color:rgba(42,38,32,.78);}
+  @media (hover:hover){
+    .m-index-row:hover{background:rgba(255,249,236,.78);}
+    .m-index-row:hover .m-index-date,
+    .m-index-row:hover .m-index-main{transform:translateX(5px);}
+    .m-index-row:hover .m-index-desc,
+    .m-index-row:hover .m-index-tags{color:rgba(42,38,32,.78);}
+  }
+  .m-index-row[hidden]{display:none;}
+  .m-index-date{font-family:var(--latin);font-size:.8rem;font-weight:600;color:var(--accent);letter-spacing:.1em;white-space:nowrap;
+    transition:transform .3s cubic-bezier(.22,1,.36,1);}
+  .m-index-main{display:flex;flex-direction:column;gap:.34rem;min-width:0;
+    transition:transform .3s cubic-bezier(.22,1,.36,1);}
+  .m-index-title{font-family:"Shippori Mincho",serif;font-size:1.02rem;line-height:1.55;}
+  .m-index-desc{font-size:.78rem;line-height:1.8;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;
+    transition:color .3s ease;}
+  .m-index-tags{display:inline-flex;align-items:center;justify-content:flex-end;gap:.55rem;flex-wrap:wrap;
+    font-size:.7rem;color:var(--muted);white-space:nowrap;text-align:right;padding-top:.18rem;
+    transition:color .3s ease;}
+  .m-index-tag-btn{display:inline-flex;align-items:center;gap:.34rem;background:none;border:none;padding:.12rem .22rem;
+    cursor:pointer;font-family:inherit;font-size:inherit;color:inherit;border-radius:4px;
+    transition:color .2s ease;}
+  .m-index-tag-btn .m-cat-dot{margin-right:0;transition:transform .2s cubic-bezier(.22,1,.36,1);}
+  @media (hover:hover){
+    .m-index-tag-btn:hover{color:var(--ink);}
+    .m-index-tag-btn:hover .m-cat-dot{transform:scale(1.28);}
+  }
+  .m-index-tag-btn:focus-visible{outline:1.5px solid rgba(42,38,32,.45);outline-offset:2px;color:var(--ink);}
+  .m-dock{position:absolute;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:flex-end;gap:.7rem;
+    padding:.7rem clamp(1rem,4vw,3rem);pointer-events:none;}
+  .m-dock>*{pointer-events:auto;}
+  .m-modes{display:flex;border:1px solid rgba(42,38,32,.35);border-radius:999px;padding:3px;gap:2px;background:rgba(255,249,236,.8);}
+  .m-modes button{font-family:var(--latin);font-size:.68rem;font-weight:600;letter-spacing:.18em;
+    border:none;background:transparent;color:var(--ink);padding:.5rem 1.05rem;border-radius:999px;cursor:pointer;}
+  .m-modes button.is-active{background:var(--ink);color:var(--cream);}
+  /* Wall-tone switcher (IVORY / ASH), available across GALLERY, LIST, and INDEX */
+  .m-wall-toggle{display:flex;align-items:center;border:1px solid rgba(42,38,32,.35);border-radius:999px;
+    padding:3px;gap:2px;background:rgba(255,249,236,.82);}
+  .m-wall-toggle button{display:inline-flex;align-items:center;gap:.38rem;
+    font-family:var(--latin);font-size:.64rem;font-weight:600;letter-spacing:.14em;
+    border:none;background:transparent;color:var(--ink);padding:.44rem .78rem;border-radius:999px;cursor:pointer;
+    transition:background .2s,color .2s;}
+  .m-wall-toggle button.is-active{background:var(--ink);color:var(--cream);}
+  .m-swatch{width:10px;height:10px;border-radius:50%;border:1px solid rgba(42,38,32,.35);flex:0 0 auto;}
+  .m-swatch--cream{background:#f5e7cc;}
+  .m-swatch--ash{background:#7d7e7b;}
+  .m-wall-toggle button.is-active .m-swatch{border-color:rgba(255,249,236,.6);}
+  /* Harmonize left filter overlay in GALLERY IVORY mode with the actual rendered AgX warm-ivory air tone */
+  .museum[data-mode="gallery"][data-gallery-theme="cream"] .m-filters{
+    background:linear-gradient(90deg,
+      rgba(232,218,191,.78) 0%,
+      rgba(232,218,191,.58) 42%,
+      rgba(232,218,191,.22) 72%,
+      rgba(232,218,191,0) 100%);
+    text-shadow:0 1px 8px rgba(236,223,198,.65),0 0 2px rgba(236,223,198,.5);}
+  /* Harmonize left filter overlay in GALLERY ASH mode with the mid-ash gallery wall */
+  .museum[data-mode="gallery"][data-gallery-theme="ash"] .m-filters{
+    background:linear-gradient(90deg,
+      rgba(96,98,95,.84) 0%,
+      rgba(96,98,95,.64) 42%,
+      rgba(96,98,95,.24) 72%,
+      rgba(96,98,95,0) 100%);
+    text-shadow:0 1px 8px rgba(20,22,20,.52);}
+
+  /* Unified ASH theme across GALLERY, LIST, and INDEX (matches Merchandise ASH) */
+  .museum[data-gallery-theme="ash"]{
+    --ink:#f3efe6; --muted:rgba(243,239,230,.66); --accent:#dbe863; --accent-soft:rgba(219,232,99,.85);
+    background:linear-gradient(180deg,#4b4d4a,#414340);color:var(--ink);}
+  .museum[data-mode="gallery"][data-gallery-theme="ash"]{
+    background:linear-gradient(180deg,#5c5e5b,#4f514e);}
+  .museum[data-gallery-theme="ash"] .m-count{color:rgba(243,239,230,.68);}
+  .museum[data-gallery-theme="ash"] .m-search input{
+    border-color:rgba(243,239,230,.34);color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-search input::placeholder{
+    color:rgba(243,239,230,.52);}
+  .museum[data-gallery-theme="ash"] .m-filter-group h2{
+    color:rgba(243,239,230,.72);border-bottom-color:rgba(243,239,230,.28);}
+  .museum[data-gallery-theme="ash"] .m-filters button{
+    color:rgba(243,239,230,.82);}
+  .museum[data-gallery-theme="ash"] .m-filters button small{
+    color:rgba(243,239,230,.58);}
+  .museum[data-gallery-theme="ash"] .m-filters button.is-active,
+  .museum[data-gallery-theme="ash"] .m-filters button:hover{
+    color:#fff9ec;}
+  .museum[data-gallery-theme="ash"] .m-filters button::before,
+  .museum[data-gallery-theme="ash"] .m-filters button.is-active::before{
+    color:#dbe863;}
+  .museum[data-gallery-theme="ash"] .m-filters button.is-active small{
+    color:#dbe863;}
+  .museum[data-gallery-theme="ash"] .m-filters button:not(.is-active):hover small{
+    color:rgba(219,232,99,.85);}
+  .museum[data-gallery-theme="ash"] .m-corner-brand,
+  .museum[data-gallery-theme="ash"] .m-corner-name{
+    color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-corner-kicker,
+  .museum[data-gallery-theme="ash"] .m-corner-sub{
+    color:rgba(243,239,230,.68);}
+  .museum[data-gallery-theme="ash"] .m-corner-copy{
+    border-top-color:rgba(243,239,230,.28);}
+  .museum[data-gallery-theme="ash"] .m-corner-portrait{
+    filter:invert(1) sepia(.08) brightness(.95);opacity:.92;}
+  /* LIST mode in ASH */
+  .museum[data-gallery-theme="ash"] .m-zoom button{border-color:rgba(243,239,230,.38);color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-zoom input{accent-color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-card{background:transparent;filter:drop-shadow(0 4px 14px rgba(0,0,0,.34));}
+  .museum[data-gallery-theme="ash"] .m-plate-title{color:#2a2620;}
+  @media (hover:hover){
+    .museum[data-gallery-theme="ash"] .m-card:hover{
+      filter:drop-shadow(0 14px 28px rgba(0,0,0,.46));}
+    .museum[data-gallery-theme="ash"] .m-index-row:hover{background:rgba(255,249,236,.08);}
+    .museum[data-gallery-theme="ash"] .m-index-row:hover .m-index-desc,
+    .museum[data-gallery-theme="ash"] .m-index-row:hover .m-index-tags{color:rgba(243,239,230,.84);}
+  }
+  /* INDEX mode in ASH */
+  .museum[data-gallery-theme="ash"] .m-index-head{border-bottom-color:rgba(243,239,230,.42);}
+  .museum[data-gallery-theme="ash"] .m-index-row{border-top-color:rgba(243,239,230,.16);color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-index-year li:first-child .m-index-row{border-top-color:rgba(243,239,230,.26);}
+  .museum[data-gallery-theme="ash"] .m-index-row:focus-visible{background:rgba(255,249,236,.08);outline-color:rgba(243,239,230,.5);}
+  .museum[data-gallery-theme="ash"] .m-index-date{color:#dbe863;}
+  /* Modal detail view (opened from LIST / INDEX) in ASH */
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split)::before{background:rgba(34,36,35,.88);}
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-card{
+    background:rgba(44,46,45,.96);box-shadow:0 20px 56px rgba(0,0,0,.42);color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-thumb :global(.m-plate-title){color:#2a2620;}
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-close,
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-back,
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-step{color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-back{border-bottom-color:rgba(243,239,230,.6);}
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-nav{border-top-color:rgba(243,239,230,.16);}
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-links :global(a){color:#f3efe6;border-color:rgba(243,239,230,.55);}
+  .museum[data-gallery-theme="ash"] .m-detail:not(.is-gallery-split) .m-detail-links :global(a:hover){background:#f3efe6;color:#242625;}
+  /* Floating dock in ASH */
+  .museum[data-gallery-theme="ash"] .m-modes,
+  .museum[data-gallery-theme="ash"] .m-wall-toggle{
+    background:rgba(38,40,39,.86);border-color:rgba(243,239,230,.26);}
+  .museum[data-gallery-theme="ash"] .m-modes button,
+  .museum[data-gallery-theme="ash"] .m-wall-toggle button{color:rgba(243,239,230,.82);}
+  .museum[data-gallery-theme="ash"] .m-modes button.is-active,
+  .museum[data-gallery-theme="ash"] .m-wall-toggle button.is-active{background:#f3efe6;color:#242625;}
+  .museum[data-gallery-theme="ash"] .m-round,
+  .museum[data-gallery-theme="ash"] .m-gap{
+    background:rgba(38,40,39,.86);border-color:rgba(243,239,230,.45);color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-round:hover,
+  .museum[data-gallery-theme="ash"] .m-gap:hover{background:#f3efe6;color:#242625;}
+  /* Detail layer spans the whole museum so the blurred backdrop is
+     continuous; toolbar (z36) and dock (z40) stay above it, readable
+     and operable. Card fills the space between them. */
+  /* Padding reserves the toolbar (top) and dock (bottom) bands; the
+     card is centred in what remains. height:100% on the card overflowed
+     past the bottom padding (percentage of the padded box), running the
+     card under the dock — fit-content + max-height keeps balanced
+     margins top and bottom instead. */
+  .m-detail{position:absolute;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;
+    padding:4.3rem clamp(1rem,4vw,3rem) 5.4rem;}
+  .m-detail[hidden]{display:none;}
+  .m-detail-backdrop{position:absolute;inset:0;background-size:cover;background-position:center;
+    filter:blur(52px) saturate(.75);transform:scale(1.2);opacity:.42;}
+  .m-detail::before{content:"";position:absolute;inset:0;background:rgba(240,238,233,.93);z-index:1;}
+  /* GALLERY split-detail mode (desktop): 3D camera, left filters, and right detail pane
+     are driven frame-for-frame by the exact same smoothDamp spring directly in animate(). */
+  .m-filters{will-change:transform,opacity;}
+  .museum[data-detail-split="true"] .m-filters,
+  .museum[data-detail-split="true"] .m-filters *{pointer-events:none;}
+  .m-detail.is-gallery-split{padding:0;justify-content:flex-end;align-items:stretch;pointer-events:none;}
+  .m-detail.is-gallery-split::before{display:none;}
+  .m-detail.is-gallery-split .m-detail-backdrop{background:none !important;filter:none;transform:none;opacity:0;pointer-events:auto;cursor:pointer;}
+  .m-detail.is-gallery-split.is-closing .m-detail-backdrop,
+  .m-detail.is-gallery-split.is-closing .m-detail-card{pointer-events:none;}
+  .m-detail.is-gallery-split .m-detail-card{
+    pointer-events:auto;
+    width:min(50vw,640px);height:100%;max-height:100%;
+    border-radius:0;box-shadow:-18px 0 48px rgba(24,20,14,.16);
+    border-left:1px solid rgba(42,38,32,.12);
+    background:rgba(249,244,234,.95);
+    backdrop-filter:blur(32px) saturate(.72);
+    -webkit-backdrop-filter:blur(32px) saturate(.72);
+    display:flex;flex-direction:column;justify-content:space-between;gap:1.8rem;
+    padding:4.8rem clamp(1rem,4vw,3rem) 4.8rem clamp(1.8rem,3.6vw,3.4rem);
+    will-change:transform,opacity;
+  }
+  .m-detail.is-gallery-split .m-detail-nav{
+    width:min(100%,492px);margin-left:auto;
+    flex:0 0 auto;min-height:5.8rem;box-sizing:border-box;
+    padding-top:.95rem;gap:1.2rem;
+  }
+  .m-detail.is-gallery-split .m-detail-step{max-width:47%;padding:.25rem 0;}
+  .m-detail.is-gallery-split .m-detail-thumb{display:none;}
+  .m-detail.is-gallery-split .m-detail-text{
+    flex:1 1 auto;width:100%;margin:0;padding-top:1.2rem;
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .m-detail.is-gallery-split .m-detail-head{flex:0 0 auto;}
+  .m-detail-tabs{
+    position:relative;display:inline-flex;align-items:center;gap:.2rem;
+    margin-top:.95rem;padding:.24rem;border-radius:999px;
+    background:rgba(42,38,32,.07);border:1px solid rgba(42,38,32,.1);
+  }
+  .m-tab-indicator{
+    position:absolute;top:.24rem;bottom:.24rem;left:0;border-radius:999px;
+    background:#fffdf8;box-shadow:0 1px 4px rgba(34,28,20,.14),0 0 0 1px rgba(42,38,32,.06);
+    transition:transform .34s cubic-bezier(.22,1,.36,1),width .34s cubic-bezier(.22,1,.36,1);
+    pointer-events:none;z-index:0;
+  }
+  .m-tab-btn{
+    position:relative;z-index:1;appearance:none;border:none;background:transparent;
+    font-family:var(--latin);font-size:.68rem;font-weight:600;letter-spacing:.22em;
+    padding:.38rem .92rem .38rem 1.02rem;border-radius:999px;cursor:pointer;
+    color:rgba(42,38,32,.56);transition:color .24s ease;white-space:nowrap;
+  }
+  .m-tab-btn:hover{color:var(--ink);}
+  .m-tab-btn.is-active{color:var(--ink);}
+  .museum[data-gallery-theme="ash"] .m-detail-tabs{
+    background:rgba(255,255,255,.07);border-color:rgba(243,239,230,.12);
+  }
+  .museum[data-gallery-theme="ash"] .m-tab-indicator{
+    background:rgba(243,239,230,.16);box-shadow:0 1px 6px rgba(0,0,0,.28),0 0 0 1px rgba(243,239,230,.12);
+  }
+  .museum[data-gallery-theme="ash"] .m-tab-btn{color:rgba(243,239,230,.58);}
+  .museum[data-gallery-theme="ash"] .m-tab-btn:hover{color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-tab-btn.is-active{color:#dbe863;}
+  .m-detail-panels{flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;}
+  .m-detail-tabpanel{animation:mTabIn .28s cubic-bezier(.22,1,.36,1) both;}
+  .m-detail-tabpanel[hidden]{display:none;}
+  @keyframes mTabIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .m-credit-list{display:grid;grid-template-columns:minmax(7.5rem,auto) 1fr;gap:.55rem 1.4rem;margin:0;padding:.1rem 0;}
+  .m-credit-list :global(dt){font-family:var(--latin);font-size:.7rem;font-weight:600;letter-spacing:.16em;
+    color:var(--muted);padding-top:.12rem;}
+  .m-credit-list :global(dd){margin:0;font-size:.86rem;line-height:1.65;color:var(--ink);}
+  .museum[data-gallery-theme="ash"] .m-credit-list :global(dt){color:rgba(243,239,230,.58);}
+  .museum[data-gallery-theme="ash"] .m-credit-list :global(dd){color:#f3efe6;}
+  .m-lyrics-body{margin:0;white-space:pre-line;font-family:"Shippori Mincho",serif;
+    font-size:.88rem;line-height:2.15;letter-spacing:.06em;color:var(--ink);}
+  .museum[data-gallery-theme="ash"] .m-lyrics-body{color:#f3efe6;}
+  .m-dummy-note{margin:1.25rem 0 0;font-size:.68rem;letter-spacing:.08em;color:var(--muted);opacity:.72;}
+  .museum[data-gallery-theme="ash"] .m-dummy-note{color:rgba(243,239,230,.54);}
+  .m-detail.is-gallery-split .m-detail-cols{
+    display:grid;grid-template-columns:minmax(0,0.82fr) minmax(0,1.28fr);
+    gap:1.2rem clamp(1.5rem,2.6vw,2.4rem);align-items:start;
+  }
+  .m-detail.is-gallery-split .m-detail-col-left{display:flex;flex-direction:column;min-width:0;}
+  .m-detail.is-gallery-split .m-detail-col-right{min-width:0;}
+  .m-detail.is-gallery-split .m-detail-pos{font-family:"EB Garamond",serif;font-size:.86rem;letter-spacing:.14em;}
+  .m-detail.is-gallery-split .m-detail-text h2{font-size:clamp(1.3rem,2.05vw,1.72rem);line-height:1.52;margin:.5rem 0 0;white-space:pre-line;}
+  .m-detail-rule{display:none;}
+  .m-detail.is-gallery-split .m-detail-rule{display:block;border-top:1px dotted rgba(42,38,32,.32);margin:1.15rem 0 1.25rem;}
+  .m-detail.is-gallery-split .m-detail-meta{font-family:"EB Garamond","Shippori Mincho",serif;font-size:.86rem;line-height:1.8;margin:0 0 1.2rem;white-space:pre-line;}
+  .m-detail.is-gallery-split .m-detail-desc{font-size:.86rem;line-height:2.05;letter-spacing:.04em;margin:0;}
+  .m-detail.is-gallery-split .m-detail-back{align-self:flex-start;}
+  /* Museum QR plaque block: fixed reserved height so presence/absence of QR never shifts layout */
+  .m-detail-qr{flex:0 0 auto;height:84px;display:flex;align-items:flex-end;justify-content:flex-end;gap:.85rem;margin-top:auto;padding-top:.6rem;}
+  .m-detail-qr.is-empty{visibility:hidden;pointer-events:none;}
+  .m-detail:not(.is-gallery-split) .m-detail-qr{display:none;}
+  .m-qr-text{text-align:right;line-height:1.55;}
+  .m-qr-service{display:block;font-family:"EB Garamond","Quicksand",serif;font-size:.92rem;font-weight:600;letter-spacing:.06em;margin-bottom:.12rem;}
+  .m-qr-note{display:block;font-size:.70rem;opacity:.76;letter-spacing:.04em;}
+  .m-qr-code{display:block;width:76px;height:76px;padding:0;
+    background:transparent;color:#24211c;
+    transition:transform .25s ease,opacity .25s ease;}
+  .m-qr-code:hover{transform:translateY(-2px);opacity:.82;}
+  .m-qr-code :global(svg){display:block;width:100%;height:100%;}
+  .m-detail.is-gallery-split .m-detail-close{top:4.2rem;right:clamp(1.2rem,3vw,2.4rem);}
+  /* ASH theme styling for the split-detail right drawer */
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-card{
+    background:rgba(44,46,45,.90);border-left-color:rgba(243,239,230,.14);
+    box-shadow:-18px 0 54px rgba(0,0,0,.38);color:#f3efe6;
+  }
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-rule{border-top-color:rgba(243,239,230,.28);}
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-qr-code{background:transparent;color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-close,
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-back,
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-step{color:#f3efe6;}
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-back{border-bottom-color:rgba(243,239,230,.6);}
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-pos,
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-meta,
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-step-title{color:rgba(243,239,230,.68);}
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-step:hover .m-detail-step-title{color:#fff9ec;}
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-nav{border-top-color:rgba(243,239,230,.16);}
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-links :global(a){color:#f3efe6;border-color:rgba(243,239,230,.55);}
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split .m-detail-links :global(a:hover){background:#f3efe6;color:#242625;}
+  /* Smartphone vertical split-detail: painting slides UP in 3D, frosted detail sheet slides UP from bottom */
+  .m-detail.is-gallery-split.is-vertical-split{
+    padding:0;justify-content:stretch;align-items:flex-end;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-card{
+    width:100%;height:58%;max-height:58%;
+    border-radius:20px 20px 0 0;
+    border-left:none;border-top:1px solid rgba(42,38,32,.14);
+    box-shadow:0 -14px 40px rgba(24,20,14,.18);
+    padding:1.25rem 1.2rem 4.6rem;
+    gap:.85rem;
+  }
+  .museum[data-gallery-theme="ash"] .m-detail.is-gallery-split.is-vertical-split .m-detail-card{
+    border-top-color:rgba(243,239,230,.16);
+    box-shadow:0 -14px 44px rgba(0,0,0,.42);
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-close{
+    top:.75rem;right:1rem;font-size:1.35rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-text{
+    padding-top:0;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-text h2{
+    font-size:1.18rem;line-height:1.45;margin:.3rem 0 0;padding-right:1.8rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-rule{
+    margin:.65rem 0 .7rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-tabs{
+    margin-top:.65rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-tab-btn{
+    font-size:.64rem;padding:.32rem .75rem .32rem .85rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-credit-list{
+    grid-template-columns:minmax(6.2rem,auto) 1fr;gap:.45rem 1rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-lyrics-body{
+    font-size:.82rem;line-height:2;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-cols{
+    grid-template-columns:1fr;gap:.65rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-meta{
+    font-size:.78rem;line-height:1.65;margin:0 0 .65rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-desc{
+    font-size:.8rem;line-height:1.85;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-links{
+    margin:.75rem 0 .25rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-qr{
+    display:none;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-nav{
+    width:100%;margin-left:0;min-height:auto;padding-top:.7rem;gap:.8rem;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-step{
+    max-width:48%;font-size:.7rem;letter-spacing:.18em;gap:.2rem;padding:.15rem 0;
+  }
+  .m-detail.is-gallery-split.is-vertical-split .m-detail-step-title{
+    font-size:.76rem;line-height:1.4;-webkit-line-clamp:1;
+  }
+  /* box-sizing is load-bearing here: the site has no global border-box,
+     so without it max-height:100% caps only the content box and the
+     card padding (~83px) is added on top, pushing the card top under
+     the toolbar where Search covers the close button (portrait/square). */
+  .m-detail-card{position:relative;z-index:2;box-sizing:border-box;
+    --detail-img-max-h:max(220px,calc(100dvh - 78px - 9.7rem
+      - 3 * clamp(1.4rem,3vw,2.6rem) - 6.5rem));
+    width:min(1240px,100%);max-height:100%;overflow-y:auto;
+    display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(1.4rem,3vw,2.6rem) clamp(1.6rem,3.5vw,3rem);align-items:center;
+    background:rgba(250,247,239,.96);
+    border-radius:14px;padding:clamp(1.4rem,3vw,2.6rem);box-shadow:0 18px 50px rgba(70,55,30,.18);}
+  .m-detail-close{position:absolute;top:.7rem;right:.9rem;border:none;background:none;font-size:1.5rem;cursor:pointer;color:var(--ink);z-index:3;}
+  .m-detail-thumb{box-sizing:border-box;
+    width:min(100%,calc(var(--detail-img-max-h) * var(--detail-ar,1.7778)));
+    aspect-ratio:var(--detail-ar,16/9);background:#ffffff;border:none;border-radius:6px;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;align-self:center;justify-self:center;}
+  /* Portrait flyer: narrower/taller image column; square jacket: medium.
+     --detail-ar is set from the natural aspect on load. The image height
+     budget (--detail-img-max-h on the card) subtracts everything else
+     that shares the column: site header offset (78px), detail padding
+     (9.7rem), card padding + grid row gap (3x the clamp), and the
+     PREV/NEXT row with neighbor titles (6.5rem) — the old flat 64dvh
+     cap ignored those and portrait/square cards slid under the toolbar. */
+  .m-detail-card[data-aspect="portrait"]{grid-template-columns:.82fr 1.18fr;}
+  .m-detail-card[data-aspect="square"]{grid-template-columns:1.08fr 1fr;}
+  @media (max-width:760px){
+    .m-detail-card[data-aspect="portrait"],
+    .m-detail-card[data-aspect="square"]{grid-template-columns:1fr;}
+    /* Stacked layout: text + PREV/NEXT sit below the image, so cap the
+       image shorter or the neighbor titles start out under the dock. */
+    .m-detail-card[data-aspect="portrait"] .m-detail-thumb{width:min(78%,calc(36dvh * var(--detail-ar,.71)));}
+    .m-detail-card[data-aspect="square"] .m-detail-thumb{width:min(88%,36dvh);}
+    .m-detail-thumb{width:min(100%,calc(36dvh * var(--detail-ar,1.7778)));}
+  }
+  /* Thumb img / plate / links are created by JS, so Astro scoped styles
+     do not reach them; :global() is required or they fall back to
+     natural size and default blue underlined links. */
+  .m-detail-thumb :global(img){width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02);}
+  .m-detail-card[data-aspect="portrait"] .m-detail-thumb :global(img),
+  .m-detail-card[data-aspect="square"] .m-detail-thumb :global(img){object-fit:contain;transform:none;background:#ffffff;}
+  .m-detail-thumb :global(.m-plate-title){font-family:"Shippori Mincho",serif;font-size:1.3rem;
+    padding:1rem;text-align:center;line-height:1.7;}
+  .m-detail-text{align-self:center;min-width:0;}
+  .m-detail-pos{font-family:var(--latin);font-size:.72rem;letter-spacing:.22em;color:var(--muted);margin:0;}
+  .m-detail-text h2{font-family:"Shippori Mincho",serif;font-weight:500;font-size:clamp(1.4rem,3vw,2rem);line-height:1.5;margin:.6rem 0;}
+  .m-detail-meta{font-size:.82rem;color:var(--muted);margin:0 0 1rem;}
+  .m-detail-desc{white-space:pre-line;line-height:1.9;font-size:.92rem;margin:0;}
+  .m-detail-desc:empty{display:none;}
+  .m-detail-links{display:flex;gap:.6rem;margin:1.2rem 0;flex-wrap:wrap;}
+  .m-detail-links:empty{display:none;}
+  .m-detail-links :global(a){font-family:var(--latin);font-size:.75rem;letter-spacing:.14em;color:var(--ink);
+    border:1px solid var(--ink);border-radius:999px;padding:.45rem 1.1rem;text-decoration:none;}
+  .m-detail-links :global(a:hover){background:var(--ink);color:var(--cream);}
+  .m-detail-back{background:none;border:none;border-bottom:1px solid var(--ink);padding:.2rem 0;cursor:pointer;font-family:inherit;font-size:.85rem;color:var(--ink);}
+  /* PREV/NEXT row across the card foot, as in the mock. Direction
+     follows the established convention: left (←) = next work,
+     right (→) = previous work. */
+  .m-detail-nav{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:2rem;
+    border-top:1px solid rgba(42,38,32,.16);padding-top:1rem;}
+  .m-detail-nav[hidden]{display:none;}
+  .m-detail-step{background:none;border:none;cursor:pointer;color:var(--ink);text-align:left;
+    display:flex;flex-direction:column;gap:.35rem;max-width:min(42%,26rem);min-width:0;
+    font-family:var(--latin);font-size:.78rem;font-weight:600;letter-spacing:.24em;padding:.4rem .2rem;}
+  .m-detail-step--right{align-items:flex-end;text-align:right;}
+  .m-detail-step:hover{color:var(--accent);}
+  /* Neighbor title under PREV/NEXT, as in the mock: small and muted,
+     wrapping to at most two lines before ellipsis. */
+  .m-detail-step-title{font-family:"Shippori Mincho",serif;font-size:.85rem;font-weight:500;
+    letter-spacing:.04em;line-height:1.55;color:var(--muted);white-space:pre-line;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
+  .m-detail-step:hover .m-detail-step-title{color:var(--ink);}
+  @media (max-width:760px),(orientation:landscape) and (max-height:520px){
+    .museum{height:calc(100dvh - 68px);min-height:0;}
+    .m-body{display:flex;flex-direction:column;overflow:hidden;}
+    .m-filters,
+    .museum:not([data-mode="gallery"]) .m-filters{position:relative;left:auto;top:auto;bottom:auto;
+      width:100%;max-width:none;box-sizing:border-box;flex:0 0 auto;
+      background:transparent;pointer-events:auto;
+      display:flex;flex-direction:row;overflow:visible;
+      padding:.25rem 1rem .65rem;z-index:26;}
+    /* In mobile GALLERY mode, float the dropdown bar over the top of the 3D stage
+       so sliding it UP in detail mode yields full vertical height for the painting. */
+    .museum[data-mode="gallery"] .m-filters{
+      position:absolute;left:0;right:0;top:0;bottom:auto;z-index:26;
+      padding:.35rem 1rem .7rem;
+    }
+    .museum[data-mode="gallery"][data-gallery-theme="cream"] .m-filters{
+      background:linear-gradient(180deg,rgba(232,218,191,.78) 0%,rgba(232,218,191,.36) 72%,rgba(232,218,191,0) 100%);
+    }
+    .museum[data-mode="gallery"][data-gallery-theme="ash"] .m-filters{
+      background:linear-gradient(180deg,rgba(84,86,83,.82) 0%,rgba(84,86,83,.36) 72%,rgba(84,86,83,0) 100%);
+    }
+    .m-filters-scroll{display:none;}
+    .m-mobile-filters{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;width:100%;max-width:440px;}
+    .m-dd{position:relative;min-width:0;}
+    .m-filters .m-dd-trigger{
+      width:100%;display:flex;align-items:center;justify-content:space-between;gap:.45rem;
+      padding:.48rem .78rem;border-radius:999px;box-sizing:border-box;
+      border:1px solid rgba(42,38,32,.28);background:rgba(255,249,236,.84);
+      backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+      color:var(--ink);font-size:.74rem;font-weight:500;letter-spacing:.04em;
+      text-shadow:none;white-space:nowrap;
+      transition:border-color .2s ease,background-color .2s ease;
+    }
+    .m-filters .m-dd-trigger::before,
+    .m-filters .m-dd-item::before{display:none !important;content:none !important;}
+    .m-filters .m-dd-trigger.has-value{
+      border-color:var(--accent);font-weight:600;
+    }
+    .m-dd-label{display:inline-flex;align-items:center;gap:.36rem;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+    .m-dd-caret{flex:0 0 auto;font-size:.72rem;opacity:.62;transition:transform .22s ease;}
+    .m-dd-trigger[aria-expanded="true"] .m-dd-caret{transform:rotate(180deg);}
+    .m-dd-menu{
+      position:absolute;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:min(240px,82vw);
+      max-height:min(320px,54dvh);overflow-y:auto;z-index:50;
+      padding:.38rem;border-radius:14px;box-sizing:border-box;
+      background:rgba(250,246,238,.97);border:1px solid rgba(42,38,32,.16);
+      backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+      box-shadow:0 14px 36px rgba(24,20,14,.18);
+      display:flex;flex-direction:column;gap:2px;
+      animation:mTabIn .2s cubic-bezier(.22,1,.36,1) both;
+    }
+    .m-dd-menu--right{left:auto;right:0;}
+    .m-dd-menu[hidden]{display:none;}
+    .m-filters .m-dd-item{
+      width:100%;display:flex;align-items:center;gap:.45rem;
+      padding:.52rem .7rem;border-radius:9px;box-sizing:border-box;
+      font-size:.8rem;color:rgba(42,38,32,.84);text-shadow:none;white-space:nowrap;
+    }
+    .m-filters .m-dd-item small{margin-left:auto;font-size:.66rem;opacity:.65;}
+    .m-filters .m-dd-item.is-active{
+      background:rgba(42,38,32,.08);color:var(--ink);font-weight:700;
+    }
+    .m-filters .m-dd-item.is-active small{color:var(--accent);opacity:1;}
+    /* ASH theme styling for mobile dropdowns */
+    .museum[data-gallery-theme="ash"] .m-filters .m-dd-trigger{
+      background:rgba(38,40,39,.84);border-color:rgba(243,239,230,.3);color:#f3efe6;
+    }
+    .museum[data-gallery-theme="ash"] .m-filters .m-dd-trigger.has-value{
+      border-color:#dbe863;color:#dbe863;
+    }
+    .museum[data-gallery-theme="ash"] .m-dd-menu{
+      background:rgba(40,42,41,.97);border-color:rgba(243,239,230,.18);
+      box-shadow:0 14px 40px rgba(0,0,0,.46);
+    }
+    .museum[data-gallery-theme="ash"] .m-filters .m-dd-item{color:rgba(243,239,230,.86);}
+    .museum[data-gallery-theme="ash"] .m-filters .m-dd-item.is-active{
+      background:rgba(243,239,230,.12);color:#dbe863;
+    }
+    .m-corner-brand{display:none;}
+    .m-stage{position:relative;inset:auto;flex:1;min-height:0;}
+    .m-list,.m-index{padding:.5rem 1rem 6rem;}
+    .m-filter-group{display:flex;align-items:baseline;gap:.8rem;margin:0;flex:0 0 auto;width:auto;}
+    .m-filters button{width:auto;white-space:nowrap;}
+    .m-year-num{font-size:.95rem;}
+    .m-detail{padding:4.2rem .8rem 5.2rem;align-items:start;}
+    .m-detail-card{grid-template-columns:1fr;gap:1.2rem;align-items:start;align-content:start;}
+    .m-filter-group h2{border-bottom:none;padding:0;margin:0;}
+    .m-index-head{margin-bottom:1.6rem;}
+    .m-index-head-title{font-size:.68rem;letter-spacing:.3em;}
+    .m-index-head-count{font-size:.6rem;letter-spacing:.18em;}
+    .m-index-year{display:block;margin-bottom:2.4rem;}
+    .m-index-year h2{font-size:1.4rem;margin:0 0 .5rem;top:.35rem;z-index:5;padding:.3rem 0 .5rem;
+      background:linear-gradient(180deg,rgba(244,239,228,.97) 55%,rgba(244,239,228,0));}
+    .museum[data-gallery-theme="ash"] .m-index-year h2{
+      background:linear-gradient(180deg,rgba(72,74,71,.97) 55%,rgba(72,74,71,0));}
+    .m-index-row{grid-template-columns:3.2rem 1fr;gap:0 .9rem;padding:.9rem .2rem;}
+    .m-index-tags{display:none;}
+    .m-count{display:none;}
+    .m-dock{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));height:42px;
+      gap:.42rem;padding:0 14px 0 66px;align-items:center;justify-content:flex-end;box-sizing:border-box;}
+    .m-dock .m-wall-toggle{display:none;}
+    .m-dock .m-round{width:42px;height:42px;flex:0 0 42px;box-sizing:border-box;font-size:.92rem;}
+    .m-modes{flex:0 0 auto;height:42px;box-sizing:border-box;align-items:center;padding:3px;}
+    .m-modes button{height:100%;display:inline-flex;align-items:center;padding:0 .68rem;line-height:1;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .m-panel,.m-card-info,.m-card,.m-card-thumb img,.m-plate-title,
+    .m-index-row,.m-index-date,.m-index-main,.m-index-desc,.m-index-tags,
+    .m-filters button,.m-filters button small,.m-filters button::before{transition:none;}
+    .m-card:hover,.m-card:focus-visible,
+    .m-card:hover .m-card-thumb img,.m-card:focus-visible .m-card-thumb img,
+    .m-card:hover .m-plate-title,.m-card:focus-visible .m-plate-title,
+    .m-index-row:hover .m-index-date,.m-index-row:hover .m-index-main,
+    .m-index-row:focus-visible .m-index-date,
+    .m-index-row:focus-visible .m-index-main{transform:none;}
+    .m-filters button::before{transform:translate(0,-54%);}
+    .m-filters button:not(.is-active):hover,
+    .m-filters button:not(.is-active):focus-visible{padding-left:1.05rem;}
+  }
+</style>
+
+<script>
+  import * as THREE from "three";
+
+  const root = document.getElementById("museum");
+  const projects = JSON.parse(document.getElementById("museum-data").textContent);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s) => root.querySelector(s);
+  const $$ = (s) => [...root.querySelectorAll(s)];
+
+  const state = {
+    mode: "gallery", year: "", tag: "", query: "",
+    filtered: projects.map((_, i) => i),
+    focusPos: null, detailPos: null, openedFrom: "gallery",
+  };
+
+  function computeFiltered() {
+    const q = state.query.trim().toLowerCase();
+    state.filtered = projects.map((p, i) => i).filter((i) => {
+      const p = projects[i];
+      if (state.year && !p.date?.startsWith(state.year)) return false;
+      if (state.tag && !p.tags.includes(state.tag)) return false;
+      if (q && !(p.title + " " + (p.description || "") + " " + p.tags.join(" ")).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    $("#m-count").textContent = `${state.filtered.length} / ${projects.length} works`;
+    const indexCount = $("#m-index-count");
+    if (indexCount) indexCount.textContent = `${state.filtered.length} WORKS — CHRONOLOGY`;
+  }
+
+  /* ---------- crossfade filter transitions ---------- */
+  let fadeToken = 0;
+  function applyFilter() {
+    // If the detail is open, keep it on the same work under the new
+    // order (so PREV/NEXT neighbor titles stay correct); if the work
+    // falls out of the filter, close the detail.
+    const detailWork = state.detailPos !== null ? state.filtered[state.detailPos] : null;
+    computeFiltered();
+    if (detailWork !== null) {
+      const pos = state.filtered.indexOf(detailWork);
+      if (pos === -1) closeDetail(true);
+      else { state.detailPos = pos; renderDetail(); }
+    }
+    state.focusPos = null;
+    hideGapButtons();
+    const token = ++fadeToken;
+    const panels = [$("#panel-list"), $("#panel-index")];
+    panels.forEach((el) => el.classList.add("is-fading"));
+    galleryFadeTarget = 0;
+    galleryPendingRebuild = true;
+    setTimeout(() => {
+      if (token !== fadeToken) return;
+      syncListIndex();
+      panels.forEach((el) => el.classList.remove("is-fading"));
+    }, reduced ? 0 : 190);
+  }
+  function syncListIndex() {
+    const set = new Set(state.filtered);
+    $$(".m-card").forEach((c) => (c.hidden = !set.has(+c.dataset.index)));
+    $$(".m-index-row").forEach((r) => (r.hidden = !set.has(+r.dataset.index)));
+    let latestYear = true;
+    $$(".m-index-year").forEach((g) => {
+      const rows = [...g.querySelectorAll(".m-index-row")];
+      g.hidden = !rows.some((r) => !r.hidden);
+      let first = true;
+      rows.forEach((r) => {
+        r.classList.toggle("is-first-visible", latestYear && first && !r.hidden);
+        if (!r.hidden) first = false;
+      });
+      if (!g.hidden) latestYear = false;
+    });
+    $("#list-empty").hidden = state.filtered.length > 0;
+    $("#index-empty").hidden = state.filtered.length > 0;
+    $("#gallery-empty").hidden = state.filtered.length > 0;
+  }
+
+  const ddYearBtn = $("#dd-year-btn");
+  const ddYearMenu = $("#dd-year-menu");
+  const ddYearLabel = $("#dd-year-label");
+  const ddTagBtn = $("#dd-tag-btn");
+  const ddTagMenu = $("#dd-tag-menu");
+  const ddTagLabel = $("#dd-tag-label");
+
+  function closeFilterDropdowns() {
+    if (ddYearMenu) ddYearMenu.hidden = true;
+    if (ddTagMenu) ddTagMenu.hidden = true;
+    ddYearBtn?.setAttribute("aria-expanded", "false");
+    ddTagBtn?.setAttribute("aria-expanded", "false");
+  }
+  function toggleFilterDropdown(which) {
+    const isYear = which === "year";
+    const menu = isYear ? ddYearMenu : ddTagMenu;
+    const btn = isYear ? ddYearBtn : ddTagBtn;
+    const wasOpen = menu && !menu.hidden;
+    closeFilterDropdowns();
+    if (menu && !wasOpen) {
+      menu.hidden = false;
+      btn?.setAttribute("aria-expanded", "true");
+    }
+  }
+  ddYearBtn?.addEventListener("click", (e) => { e.stopPropagation(); toggleFilterDropdown("year"); });
+  ddTagBtn?.addEventListener("click", (e) => { e.stopPropagation(); toggleFilterDropdown("tag"); });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".m-dd")) closeFilterDropdowns();
+  });
+
+  function selectYear(year) {
+    state.year = year;
+    $$(".m-year").forEach((x) => x.classList.toggle("is-active", x.dataset.year === year));
+    if (ddYearLabel) ddYearLabel.textContent = year ? `発表年：${year}` : "発表年でフィルタ";
+    ddYearBtn?.classList.toggle("has-value", Boolean(year));
+    closeFilterDropdowns();
+    applyFilter();
+  }
+  $$(".m-year").forEach((b) => b.addEventListener("click", () => {
+    selectYear(b.dataset.year);
+  }));
+  function selectTag(tag) {
+    state.tag = tag;
+    $$(".m-tag").forEach((x) => x.classList.toggle("is-active", x.dataset.tag === tag));
+    $$(".m-card-dot").forEach((d) => d.classList.toggle("is-active", Boolean(tag) && d.dataset.dotTag === tag));
+    if (ddTagLabel) {
+      if (tag) {
+        const refDot = root.querySelector(`.m-tag[data-tag="${CSS.escape(tag)}"] .m-cat-dot`);
+        const color = refDot ? refDot.style.getPropertyValue("--dot") : "";
+        ddTagLabel.innerHTML = color
+          ? `<span class="m-cat-dot" style="--dot:${color}" aria-hidden="true"></span><span>${tag}</span>`
+          : tag;
+      } else {
+        ddTagLabel.textContent = "カテゴリでフィルタ";
+      }
+    }
+    ddTagBtn?.classList.toggle("has-value", Boolean(tag));
+    closeFilterDropdowns();
+    applyFilter();
+  }
+  $$(".m-tag").forEach((b) => b.addEventListener("click", () => {
+    selectTag(b.dataset.tag);
+  }));
+  const dotPill = $("#m-dot-pill");
+  const stageEl = $(".m-stage");
+  function showDotPill(dot) {
+    if (!dotPill || !stageEl) return;
+    const tag = dot.dataset.dotTag || "";
+    const color = dot.style.getPropertyValue("--dot") || "#999";
+    const r = dot.getBoundingClientRect();
+    const sr = stageEl.getBoundingClientRect();
+    const label = state.tag === tag ? `「${tag}」の絞り込みを解除` : `「${tag}」で絞り込む`;
+    dotPill.innerHTML = `<span class="m-dot-pill-swatch" style="--dot:${color}"></span><span>${label}</span>`;
+    const halfW = dotPill.offsetWidth / 2;
+    const margin = 14;
+    const relX = r.left - sr.left + r.width / 2;
+    const relY = r.top - sr.top;
+    const cx = Math.max(halfW + margin, Math.min(sr.width - halfW - margin, relX));
+    dotPill.style.left = `${cx}px`;
+    dotPill.style.top = `${Math.max(42, relY)}px`;
+    dotPill.classList.add("is-visible");
+  }
+  function hideDotPill() {
+    dotPill?.classList.remove("is-visible");
+  }
+  $("#panel-list")?.addEventListener("scroll", hideDotPill, { passive: true });
+  $("#panel-index")?.addEventListener("scroll", hideDotPill, { passive: true });
+  $$(".m-card-dot, .m-index-tag-btn").forEach((dot) => {
+    dot.addEventListener("pointerenter", () => showDotPill(dot));
+    dot.addEventListener("pointerleave", hideDotPill);
+    dot.addEventListener("focus", () => showDotPill(dot));
+    dot.addEventListener("blur", hideDotPill);
+    dot.addEventListener("click", (e) => {
+      e.stopPropagation();
+      hideDotPill();
+      const t = dot.dataset.dotTag || "";
+      selectTag(state.tag === t ? "" : t);
+    });
+  });
+  let searchTimer;
+  $("#m-search").addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { state.query = e.target.value; applyFilter(); }, 160);
+  });
+
+  /* ---------- mode switching ---------- */
+  function setMode(mode) {
+    state.mode = mode;
+    root.dataset.mode = mode;
+    ["gallery", "list", "index"].forEach((m) => {
+      document.getElementById("panel-" + m).hidden = m !== mode;
+    });
+    $$("[data-mode-btn]").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.modeBtn === mode);
+      b.setAttribute("aria-selected", String(b.dataset.modeBtn === mode));
+    });
+    if (mode === "gallery") resizeGallery();
+  }
+  $$("[data-mode-btn]").forEach((b) => b.addEventListener("click", () => {
+    closeDetail(false);
+    setMode(b.dataset.modeBtn);
+  }));
+
+  /* ---------- LIST zoom (interruptible) ---------- */
+  const listPanel = $("#panel-list");
+  let zoomTarget = 285, zoomCurrent = 285, zoomRaf = null;
+  function zoomLoop() {
+    zoomCurrent += (zoomTarget - zoomCurrent) * (reduced ? 1 : 0.16);
+    if (Math.abs(zoomTarget - zoomCurrent) < 0.4) zoomCurrent = zoomTarget;
+    listPanel.style.setProperty("--card-w", zoomCurrent + "px");
+    listPanel.dataset.density = zoomCurrent < 195 ? "0" : zoomCurrent < 245 ? "1" : zoomCurrent < 330 ? "2" : "3";
+    zoomRaf = zoomCurrent !== zoomTarget ? requestAnimationFrame(zoomLoop) : null;
+  }
+  function setZoom(v) {
+    zoomTarget = Math.max(150, Math.min(430, v));
+    $("#zoom-range").value = String(Math.round(zoomTarget));
+    if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomLoop);
+  }
+  $("#zoom-range").addEventListener("input", (e) => setZoom(+e.target.value));
+  $("#zoom-in").addEventListener("click", () => setZoom(zoomTarget + 55));
+  $("#zoom-out").addEventListener("click", () => setZoom(zoomTarget - 55));
+  listPanel.style.setProperty("--card-w", "285px");
+  listPanel.dataset.density = "2";
+
+  /* ---------- thumbnail aspect (landscape / square / portrait) ---------- */
+  // Theatre flyers are portrait, CD jackets square, video thumbs
+  // landscape. Classify from the natural image size on load; no data
+  // schema change. Display aspect is clamped so extreme ratios cannot
+  // destabilise the corridor. YouTube hqdefault (4:3 with letterbox
+  // bars) classifies as landscape and keeps the 16:9 cover-crop that
+  // removes the bars.
+  const aspectCache = new Map(); // projIdx -> {cls, ar}
+  function classifyAspect(w, h) {
+    const ratio = w / h;
+    if (ratio < 0.85) return { cls: "portrait", ar: Math.max(0.58, Math.min(0.85, ratio)) };
+    if (ratio <= 1.18) return { cls: "square", ar: Math.max(0.85, Math.min(1.18, ratio)) };
+    return { cls: "landscape", ar: 16 / 9 };
+  }
+  // LIST cards: tag thumb area once the image size is known.
+  $$(".m-card").forEach((c) => {
+    const img = c.querySelector(".m-card-thumb img");
+    if (!img) return;
+    const tag = () => {
+      if (!img.naturalWidth) return;
+      const a = classifyAspect(img.naturalWidth, img.naturalHeight);
+      aspectCache.set(+c.dataset.index, a);
+      c.querySelector(".m-card-thumb").dataset.aspect = a.cls;
+    };
+    if (img.complete) tag(); else img.addEventListener("load", tag, { once: true });
+  });
+
+  /* ---------- detail ---------- */
+  const detail = $("#m-detail");
+  const detailCard = detail.querySelector(".m-detail-card");
+  const detailTabsEl = $("#detail-tabs");
+  const detailTabIndicator = $("#detail-tab-indicator");
+  const detailTabBtns = $$("[data-detail-tab]");
+  const detailTabPanels = $$("[data-detail-panel]");
+  const detailPanelsWrap = $("#detail-panels");
+  const filtersEl = $(".m-filters");
+  let activeDetailTab = "info";
+  function positionTabIndicator() {
+    if (!detailTabIndicator || !detailTabsEl) return;
+    const activeBtn = detailTabBtns.find((b) => b.dataset.detailTab === activeDetailTab);
+    if (!activeBtn || activeBtn.offsetWidth === 0) return;
+    detailTabIndicator.style.width = `${activeBtn.offsetWidth}px`;
+    detailTabIndicator.style.transform = `translate3d(${activeBtn.offsetLeft}px,0,0)`;
+  }
+  function setDetailTab(tabName) {
+    activeDetailTab = tabName;
+    detailTabBtns.forEach((b) => {
+      const on = b.dataset.detailTab === tabName;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    detailTabPanels.forEach((panel) => {
+      const on = panel.dataset.detailPanel === tabName;
+      panel.hidden = !on;
+      panel.classList.toggle("is-active", on);
+    });
+    if (detailPanelsWrap) detailPanelsWrap.scrollTop = 0;
+    requestAnimationFrame(positionTabIndicator);
+  }
+  detailTabBtns.forEach((b) => {
+    b.addEventListener("click", () => setDetailTab(b.dataset.detailTab));
+  });
+  window.addEventListener("resize", () => {
+    if (!detail.hidden) positionTabIndicator();
+  });
+  let splitT = 0, splitTarget = 0, splitVel = { v: 0 };
+  function isVerticalSplit() {
+    return window.innerWidth < 760;
+  }
+  function applySplitVisual(t) {
+    const c = Math.max(0, Math.min(1, t));
+    const vertical = detail.classList.contains("is-vertical-split");
+    if (filtersEl) {
+      if (c > 0.0005) {
+        filtersEl.style.transform = vertical
+          ? `translate3d(0,${(-c * 100).toFixed(3)}%,0)`
+          : `translate3d(${(-c * 100).toFixed(3)}%,0,0)`;
+        filtersEl.style.opacity = String(+(1 - c).toFixed(4));
+      } else {
+        filtersEl.style.transform = "";
+        filtersEl.style.opacity = "";
+      }
+    }
+    if (detail.classList.contains("is-gallery-split")) {
+      detailCard.style.transform = vertical
+        ? `translate3d(0,${((1 - c) * 100).toFixed(3)}%,0)`
+        : `translate3d(${((1 - c) * 100).toFixed(3)}%,0,0)`;
+      detailCard.style.opacity = String(Math.min(1, +(c * 1.35).toFixed(4)));
+    } else {
+      detailCard.style.transform = "";
+      detailCard.style.opacity = "";
+    }
+  }
+  function isSplitDetail(mode) {
+    return mode === "gallery";
+  }
+  function openDetail(pos, fromMode) {
+    if (!state.filtered.length) return;
+    closeFilterDropdowns();
+    const wasClosed = detail.hidden || detail.classList.contains("is-closing");
+    state.detailPos = ((pos % state.filtered.length) + state.filtered.length) % state.filtered.length;
+    state.openedFrom = fromMode ?? state.mode;
+    if (wasClosed) activeDetailTab = "info";
+    const split = isSplitDetail(state.openedFrom);
+    const vertical = split && isVerticalSplit();
+    renderDetail();
+    detail.classList.remove("is-closing");
+    detail.classList.toggle("is-gallery-split", split);
+    detail.classList.toggle("is-vertical-split", vertical);
+    root.dataset.detailSplit = split ? "true" : "false";
+    if (split) {
+      state.focusPos = state.detailPos;
+      hideGapButtons();
+      $("#panel-gallery").classList.add("is-focused");
+      splitTarget = 1;
+      if (reduced) { splitT = 1; splitVel.v = 0; }
+      applySplitVisual(splitT);
+      detail.hidden = false;
+      requestAnimationFrame(positionTabIndicator);
+      glideTo(detailSplitPose(state.detailPos));
+    } else {
+      splitT = 0; splitTarget = 0; splitVel.v = 0;
+      applySplitVisual(0);
+      detail.hidden = false;
+      requestAnimationFrame(positionTabIndicator);
+    }
+  }
+  function renderDetail() {
+    const p = projects[state.filtered[state.detailPos]];
+    const thumb = $("#detail-thumb");
+    thumb.innerHTML = p.thumbnail
+      ? `<img src="${p.thumbnail}" alt="">`
+      : `<span class="m-plate-title"></span>`;
+    if (!p.thumbnail) thumb.querySelector(".m-plate-title").textContent = p.title;
+    // Adapt image column to the work's aspect (portrait flyer /
+    // square jacket / landscape thumb); known aspects apply at once,
+    // otherwise classify when the image loads.
+    const card = detail.querySelector(".m-detail-card");
+    const applyAspect = (a) => {
+      card.dataset.aspect = a.cls;
+      thumb.style.setProperty("--detail-ar", String(a.ar));
+    };
+    const projIdx = state.filtered[state.detailPos];
+    if (aspectCache.has(projIdx)) applyAspect(aspectCache.get(projIdx));
+    else {
+      applyAspect({ cls: "landscape", ar: 16 / 9 });
+      const img = thumb.querySelector("img");
+      if (img) img.addEventListener("load", () => {
+        if (!img.naturalWidth) return;
+        const a = classifyAspect(img.naturalWidth, img.naturalHeight);
+        aspectCache.set(projIdx, a);
+        if (state.filtered[state.detailPos] === projIdx && !detail.hidden) applyAspect(a);
+      }, { once: true });
+    }
+    $("#detail-backdrop").style.backgroundImage = p.thumbnail ? `url(${p.thumbnail})` : "none";
+    const formatSmartTitle = (s) => s
+      .replace(/(\S)\s*(?=[『「【［\[〈《（(〔｛{]|feat\.|ft\.)/gi, "$1\n")
+      .replace(/\s+(?=[『「【［\[〈《（(〔｛{]|feat\.|ft\.)/gi, "\n");
+    $("#detail-pos").textContent = `${String(state.detailPos + 1).padStart(3, "0")} / ${state.filtered.length}`;
+    $("#detail-title").textContent = formatSmartTitle(p.title);
+    $("#detail-meta").textContent = [p.date, p.tags.join(" / ")].filter(Boolean).join("\n");
+    $("#detail-desc").textContent = p.description || "";
+    // Populate CREDIT & LYRICS tabs (uses Notion fields if present, otherwise sample placeholder data)
+    const creditsEl = $("#detail-credits");
+    const creditNote = $("#detail-credit-note");
+    const hasRealCredits = Array.isArray(p.credits) && p.credits.length > 0;
+    const creditRows = hasRealCredits
+      ? p.credits
+      : [
+          ["Music & Arr.", "Sceno Ichiro"],
+          ["Lyrics", "Sceno Ichiro"],
+          ["Mix & Mastering", "Sceno Ichiro"],
+          ["Illustration", "Sample Artist"],
+          ["Movie", "Sample Director"],
+        ];
+    if (creditsEl) {
+      creditsEl.innerHTML = creditRows
+        .map(([role, name]) => `<dt>${role}</dt><dd>${name}</dd>`)
+        .join("");
+    }
+    if (creditNote) creditNote.hidden = hasRealCredits;
+
+    const lyricsEl = $("#detail-lyrics");
+    const lyricsNote = $("#detail-lyrics-note");
+    const hasRealLyrics = Boolean(p.lyrics && p.lyrics.trim());
+    const sampleLyrics = [
+      "窓辺に落ちた午後の影が",
+      "まだ冷めない紅茶の縁をなぞる",
+      "言いかけた言葉の続きだけを",
+      "譜面の余白にそっと残したまま",
+      "",
+      "遠くで鳴る時計の秒針",
+      "ページをめくる指先の音",
+      "名もないワンシーンの向こう側で",
+      "静かにほどけていく旋律",
+    ].join("\n");
+    if (lyricsEl) lyricsEl.textContent = hasRealLyrics ? p.lyrics : sampleLyrics;
+    if (lyricsNote) lyricsNote.hidden = hasRealLyrics;
+    setDetailTab(activeDetailTab);
+    const qrWrap = $("#detail-qr");
+    if (p.qrSvg && p.qrUrl) {
+      $("#detail-qr-service").textContent = p.qrLabel || "Link";
+      const qrLink = $("#detail-qr-link");
+      qrLink.href = p.qrUrl;
+      qrLink.innerHTML = p.qrSvg;
+      qrWrap.classList.remove("is-empty");
+    } else {
+      qrWrap.classList.add("is-empty");
+    }
+    const links = $("#detail-links");
+    links.innerHTML = "";
+    [["YouTube", p.youtube], ["NicoNico", p.niconico]].forEach(([label, url]) => {
+      if (!url) return;
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = label;
+      links.appendChild(a);
+    });
+    $("#detail-back").textContent = `${state.openedFrom.toUpperCase()}へ戻る`;
+    // Neighbor titles under PREV/NEXT (mock style). Direction follows
+    // the established convention: NEXT (left, ←) is +1 in filtered
+    // order, PREV (right, →) is -1, both cycling.
+    const n = state.filtered.length;
+    $("#detail-nav").hidden = n <= 1;
+    if (n > 1) {
+      const next = projects[state.filtered[(state.detailPos + 1) % n]];
+      const prev = projects[state.filtered[(state.detailPos - 1 + n) % n]];
+      $("#detail-next-title").textContent = formatSmartTitle(next.title);
+      $("#detail-prev-title").textContent = formatSmartTitle(prev.title);
+      $("#detail-next").setAttribute("aria-label", `次の作品へ：${next.title}`);
+      $("#detail-prev").setAttribute("aria-label", `前の作品へ：${prev.title}`);
+    }
+  }
+  function closeDetail(returnToMode = true) {
+    if (detail.hidden && splitT === 0) return;
+    const wasSplit = detail.classList.contains("is-gallery-split");
+    const lastPos = state.detailPos;
+    state.detailPos = null;
+    root.dataset.detailSplit = "false";
+    if (wasSplit && returnToMode && !reduced) {
+      detail.classList.add("is-closing");
+      splitTarget = 0;
+      if (lastPos !== null && frames[lastPos]) {
+        state.focusPos = lastPos;
+        glideTo(focusPose(lastPos));
+        updateGapButtons();
+      }
+      requestRender();
+      return;
+    }
+    splitT = 0; splitTarget = 0; splitVel.v = 0;
+    detail.classList.remove("is-closing", "is-gallery-split");
+    detail.hidden = true;
+    applySplitVisual(0);
+    if (wasSplit && returnToMode && lastPos !== null && frames[lastPos]) {
+      state.focusPos = lastPos;
+      glideTo(focusPose(lastPos));
+      updateGapButtons();
+      return;
+    }
+    if (returnToMode) setMode(state.openedFrom);
+  }
+  $("#detail-next").addEventListener("click", () => stepWork(+1));
+  $("#detail-prev").addEventListener("click", () => stepWork(-1));
+  $("#detail-close").addEventListener("click", () => closeDetail(true));
+  $("#detail-back").addEventListener("click", () => closeDetail(true));
+  detail.addEventListener("click", (e) => { if (e.target === detail || e.target.id === "detail-backdrop") closeDetail(true); });
+
+  function stepWork(dir) {
+    // dir: +1 = next work (← key / left button), -1 = previous (→ key / right button)
+    if (!state.filtered.length) return;
+    if (!detail.hidden) {
+      state.detailPos = (state.detailPos + dir + state.filtered.length) % state.filtered.length;
+      renderDetail();
+      if (detail.classList.contains("is-gallery-split")) {
+        state.focusPos = state.detailPos;
+        glideTo(detailSplitPose(state.detailPos));
+      }
+    } else if (state.mode === "gallery") {
+      if (state.focusPos !== null) focusWork(state.focusPos + dir);
+      else {
+        walkTarget = clampWalk(walkTarget - dir * STEP);
+        poseTarget = { th: walkTarget, ...WALK };
+        requestRender();
+      }
+    }
+  }
+  $("#dock-prev").addEventListener("click", () => stepWork(+1));
+  $("#dock-next").addEventListener("click", () => stepWork(-1));
+  $("#focus-prev")?.addEventListener("click", (e) => { e.stopPropagation(); stepWork(+1); });
+  $("#focus-next")?.addEventListener("click", (e) => { e.stopPropagation(); stepWork(-1); });
+
+  $$(".m-card").forEach((c) => {
+    const open = () => openDetail(state.filtered.indexOf(+c.dataset.index), "list");
+    c.addEventListener("click", open);
+    c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  });
+  $$(".m-index-row").forEach((r) => {
+    const open = () => openDetail(state.filtered.indexOf(+r.dataset.index), "index");
+    r.addEventListener("click", open);
+    r.addEventListener("keydown", (e) => {
+      if (e.target.closest(".m-index-tag-btn")) return;
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target instanceof HTMLInputElement;
+    if (e.key === "Escape") {
+      if (typing) { e.target.blur(); return; }
+      if (!detail.hidden) closeDetail(true);
+      else if (state.focusPos !== null) unfocus();
+      return;
+    }
+    if (typing) return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); stepWork(+1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); stepWork(-1); }
+  });
+
+  /* ---------- GALLERY (three.js corridor, right wall only) ---------- */
+  // Fixed-radius ring, but only a window of frames around the current
+  // walking position is ever visible. With 163 works the full set wraps
+  // the circle several times; showing all of them stacked frames and
+  // captions on top of each other. Visibility is by index offset from
+  // the walking position, so spacing never overlaps at any count.
+  const R_WALL = 18, WALL_H = 5.6;
+  const FRAME_W = 1.75, FRAME_H = FRAME_W * 9 / 16, FRAME_Y = 2.0;
+  // Frame size follows the work's aspect, centres aligned at FRAME_Y:
+  // landscape 1.75m wide, square jacket 1.3m, portrait flyer 1.5m tall.
+  // All fit the 2.5m centre spacing, so mixed aspects never overlap.
+  function frameSize(a) {
+    if (!a || a.cls === "landscape") return { w: FRAME_W, h: FRAME_H };
+    if (a.cls === "square") return { w: 1.3 * a.ar, h: 1.3 };
+    return { w: 1.5 * a.ar, h: 1.5 };
+  }
+  const STEP = 3.25 / R_WALL;      // 3.25m arc spacing between frame centres (spacious gallery rhythm)
+  const AHEAD = 3.6 / R_WALL;      // first frame sits 3.6m ahead of camera
+  const container = $("#m-canvas");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.09;
+  let needsRender = true;
+  const requestRender = () => { needsRender = true; };
+  container.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  // Two selectable gallery room themes: "cream" (warm ivory) & "ash" (museum ash gray)
+  function makeWallTex(stops) {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 0, 512);
+    stops.forEach(([o, col]) => grad.addColorStop(o, col));
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
+    const img = g.getImageData(0, 0, 512, 512);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (Math.random() - 0.5) * 9;
+      d[i] = Math.max(0, Math.min(255, d[i] + n));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+    t.repeat.set(18, 1);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  function makeFloorTex(baseHex, lightCol, darkCol) {
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = baseHex;
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 40; i++) {
+      const x = Math.random() * 512, y = Math.random() * 512, r = 40 + Math.random() * 90;
+      const mg = g.createRadialGradient(x, y, 4, x, y, r);
+      mg.addColorStop(0, Math.random() > 0.5 ? lightCol : darkCol);
+      mg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = mg; g.fillRect(0, 0, 512, 512);
+    }
+    const img = g.getImageData(0, 0, 512, 512);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (Math.random() - 0.5) * 14;
+      d[i] = Math.max(0, Math.min(255, d[i] + n));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(16, 16);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  function makeCeilingTex(stops) {
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(256, 256, 40, 256, 256, 256);
+    stops.forEach(([o, col]) => grad.addColorStop(o, col));
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
+    const img = g.getImageData(0, 0, 512, 512);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (Math.random() - 0.5) * 8;
+      d[i] = Math.max(0, Math.min(255, d[i] + n));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+
+  const GALLERY_THEMES = {
+    cream: {
+      air: 0xf2e2c4,
+      wallTex: makeWallTex([[0,"#d2bc93"],[0.18,"#eedcb8"],[0.58,"#f5e7ca"],[0.88,"#e5cf9f"],[1,"#cfb686"]]),
+      floorTex: makeFloorTex("#d8c096", "rgba(255,250,238,0.045)", "rgba(78,58,32,0.06)"),
+      ceilingTex: makeCeilingTex([[0,"#f5e7c9"],[0.70,"#e8d6b0"],[1,"#d2bc90"]]),
+      captionColor: "#332e26",
+      captionMeta: "rgba(51,46,38,.76)",
+      captionShadow: null,
+      hemi: 0.54, core: 1.15, spotWalk: 2.6, spotFocus: 3.2,
+      spotColor: 0xf4f8ff, spotTint: 0xffffff,
+      spotConeBase: 0.48, spotConeBoost: 0.16, floorGlow: 0.45, shadowOp: 0.68, baseboardTint: 0xffffff,
+    },
+    ash: {
+      air: 0x626461,
+      wallTex: makeWallTex([[0,"#494b49"],[0.18,"#60625f"],[0.58,"#6a6c69"],[0.88,"#5b5d5a"],[1,"#444644"]]),
+      floorTex: makeFloorTex("#6e6b65", "rgba(255,252,246,0.035)", "rgba(24,22,19,0.06)"),
+      ceilingTex: makeCeilingTex([[0,"#747673"],[0.70,"#656764"],[1,"#4d4f4d"]]),
+      captionColor: "#f5f1e8",
+      captionMeta: "rgba(245,241,232,.78)",
+      captionShadow: "rgba(14,14,12,0.28)",
+      hemi: 0.24, core: 0.52, spotWalk: 5.4, spotFocus: 6.8,
+      spotColor: 0xffcc7c, spotTint: 0xffc66e,
+      spotConeBase: 0.72, spotConeBoost: 0.24, floorGlow: 0.72, shadowOp: 0.80, baseboardTint: 0x4c4948,
+    },
+  };
+  let currentTheme = (() => {
+    try { const s = localStorage.getItem("sceno_gallery_theme"); return s === "cream" || s === "ash" ? s : "ash"; }
+    catch { return "ash"; }
+  })();
+  root.dataset.galleryTheme = currentTheme;
+
+  const initTheme = GALLERY_THEMES[currentTheme];
+  scene.background = new THREE.Color(initTheme.air);
+  scene.fog = new THREE.Fog(initTheme.air, 6.2, 16.5);
+  const camera = new THREE.PerspectiveCamera(56, 1, 0.05, 100);
+  scene.add(camera);
+
+  // Clean, theme-responsive museum lighting (bright gallery in IVORY, dramatic spotlight room in ASH)
+  const hemiLight = new THREE.HemisphereLight(0xf6f9ff, 0xb6bcc4, initTheme.hemi);
+  scene.add(hemiLight);
+  const galleryCoreLight = new THREE.PointLight(0xf5f8ff, initTheme.core, 48, 0.2);
+  galleryCoreLight.position.set(0, 7.2, 0);
+  scene.add(galleryCoreLight);
+  const camGlintLight = new THREE.PointLight(0xf8fbff, 0.45, 14, 0.8);
+  camGlintLight.position.set(1.0, 1.5, 0.5);
+  camera.add(camGlintLight);
+
+  // Dynamic ceiling spotlight that glides onto the active/focused work
+  const focusSpot = new THREE.SpotLight(initTheme.spotColor, initTheme.spotWalk, 16, Math.PI / 5.2, 0.78, 1.0);
+  const focusSpotTarget = new THREE.Object3D();
+  scene.add(focusSpot, focusSpotTarget);
+  focusSpot.target = focusSpotTarget;
+  let spotPosCur = new THREE.Vector3(0, 4.4, 0);
+  let spotTgtCur = new THREE.Vector3(0, FRAME_Y, -R_WALL);
+
+  // Lightweight procedural gallery reflection map (clean neutral-cool museum skylight)
+  (() => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 128;
+    const g = c.getContext("2d");
+    const bg = g.createLinearGradient(0, 0, 0, 128);
+    bg.addColorStop(0, "#f8fbff");
+    bg.addColorStop(0.35, "#e8edf4");
+    bg.addColorStop(0.52, "#b4bcc6");
+    bg.addColorStop(0.75, "#dce2ea");
+    bg.addColorStop(1, "#8a929c");
+    g.fillStyle = bg; g.fillRect(0, 0, 256, 128);
+    // Soft overhead gallery skylight bands
+    g.fillStyle = "rgba(250,253,255,0.88)";
+    g.fillRect(20, 14, 70, 18);
+    g.fillRect(150, 18, 82, 16);
+    const eq = new THREE.CanvasTexture(c);
+    eq.mapping = THREE.EquirectangularReflectionMapping;
+    eq.colorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromEquirectangular(eq).texture;
+    eq.dispose();
+    pmrem.dispose();
+  })();
+
+  function gradientTexture(stops, w = 4, h = 256) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    stops.forEach(([o, col]) => grad.addColorStop(o, col));
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  // Outer (right) wall, floor, baseboard, ceiling
+  const wall = new THREE.Mesh(
+    new THREE.CylinderGeometry(R_WALL, R_WALL, WALL_H, 160, 1, true),
+    new THREE.MeshBasicMaterial({ map: initTheme.wallTex, side: THREE.BackSide }));
+  wall.position.y = WALL_H / 2;
+  scene.add(wall);
+
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(R_WALL, 128),
+    new THREE.MeshStandardMaterial({ map: initTheme.floorTex, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.25 }));
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  // 2) Antique carved walnut baseboard (巾木) with stepped top molding cap + aged patina & wood grain
+  const { baseboardTex, baseboardBumpTex } = (() => {
+    const W = 256, H = 128;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const bc = document.createElement("canvas"); bc.width = W; bc.height = H;
+    const bg = bc.getContext("2d");
+    bg.fillStyle = "#808080"; bg.fillRect(0, 0, W, H);
+
+    // Warm medium antique walnut wood tone (bright & inviting in IVORY, tinted dark ebony in ASH)
+    g.fillStyle = "#7a583a";
+    g.fillRect(0, 0, W, H);
+    // Horizontal wood grain fibers & antique varnish variation
+    for (let y = 0; y < H; y++) {
+      const v = y / (H - 1); // 0 = top, 1 = floor edge
+      const wave = Math.sin(y * 0.34) * 0.5 + Math.sin(y * 0.11) * 0.5 + (Math.random() - 0.5) * 0.4;
+      const col = wave > 0 ? [168, 126, 82] : [46, 30, 18];
+      g.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${Math.min(0.28, Math.abs(wave) * 0.22)})`;
+      g.fillRect(0, y, W, 1.5);
+      // Classical architectural skirting profile: top bead, recessed shadow groove, lower lip
+      let hVal = 0.52;
+      hVal += Math.exp(-Math.pow((v - 0.14) / 0.08, 2)) * 0.32; // upper ogee ridge
+      hVal -= Math.exp(-Math.pow((v - 0.28) / 0.045, 2)) * 0.34; // deep horizontal groove
+      hVal += Math.exp(-Math.pow((v - 0.36) / 0.04, 2)) * 0.14; // subtle secondary bead
+      hVal -= Math.exp(-Math.pow((v - 0.86) / 0.05, 2)) * 0.18; // floor-edge shadow recess
+      hVal = Math.max(0, Math.min(1, hVal + wave * 0.04));
+      const bv = Math.round(hVal * 255);
+      bg.fillStyle = `rgb(${bv},${bv},${bv})`;
+      bg.fillRect(0, y, W, 1);
+      // Bake antique recess darkening & rubbed ridge highlight into color map
+      const delta = hVal - 0.52;
+      if (delta < -0.04) {
+        g.fillStyle = `rgba(18,11,6,${Math.min(0.78, -delta * 1.9)})`;
+        g.fillRect(0, y, W, 1.5);
+      } else if (delta > 0.06) {
+        g.fillStyle = `rgba(154,120,76,${Math.min(0.42, delta * 1.1)})`;
+        g.fillRect(0, y, W, 1.5);
+      }
+    }
+    // Subtle aged patina mottling & dry-brush wear along the upper molding ridge
+    for (let i = 0; i < 24; i++) {
+      const sx = (i * 37) % W, sw = 12 + (i % 5) * 10;
+      g.fillStyle = `rgba(162,128,74,${0.12 + (i % 4) * 0.05})`;
+      g.fillRect(sx, 14 + (i % 3) * 2, sw, 2.2);
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = (i * 61) % W, y = (i * 29) % H, r = 14 + (i % 4) * 10;
+      const mg = g.createRadialGradient(x, y, 2, x, y, r);
+      mg.addColorStop(0, "rgba(22,14,8,0.18)"); mg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = mg; g.fillRect(0, 0, W, H);
+    }
+    const baseboardTex = new THREE.CanvasTexture(c);
+    baseboardTex.colorSpace = THREE.SRGBColorSpace;
+    baseboardTex.wrapS = THREE.RepeatWrapping; baseboardTex.wrapT = THREE.ClampToEdgeWrapping;
+    baseboardTex.repeat.set(42, 1);
+    baseboardTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const baseboardBumpTex = new THREE.CanvasTexture(bc);
+    baseboardBumpTex.wrapS = THREE.RepeatWrapping; baseboardBumpTex.wrapT = THREE.ClampToEdgeWrapping;
+    baseboardBumpTex.repeat.set(42, 1);
+    return { baseboardTex, baseboardBumpTex };
+  })();
+
+  const baseboardMat = new THREE.MeshStandardMaterial({
+    color: initTheme.baseboardTint,
+    map: baseboardTex, bumpMap: baseboardBumpTex, bumpScale: 0.018,
+    roughness: 0.62, metalness: 0.14, envMapIntensity: 0.38, side: THREE.BackSide,
+  });
+  const baseboard = new THREE.Mesh(
+    new THREE.CylinderGeometry(R_WALL - 0.022, R_WALL - 0.022, 0.16, 160, 1, true),
+    baseboardMat);
+  baseboard.position.y = 0.08;
+  scene.add(baseboard);
+  // Subtle 3D protruding top cap molding along the upper edge of the antique baseboard
+  const baseboardCap = new THREE.Mesh(
+    new THREE.TorusGeometry(R_WALL - 0.024, 0.014, 8, 160),
+    baseboardMat);
+  baseboardCap.rotation.x = Math.PI / 2;
+  baseboardCap.position.y = 0.16;
+  scene.add(baseboardCap);
+
+  const wallFloorAOTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(256, 256, 200, 256, 256, 256);
+    grad.addColorStop(0, "rgba(38,34,28,0)");
+    grad.addColorStop(0.60, "rgba(38,34,28,0.06)");
+    grad.addColorStop(1, "rgba(38,34,28,0.28)");
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const wallFloorAO = new THREE.Mesh(
+    new THREE.CircleGeometry(R_WALL, 128),
+    new THREE.MeshBasicMaterial({ map: wallFloorAOTex, transparent: true, depthWrite: false }));
+  wallFloorAO.rotation.x = -Math.PI / 2;
+  wallFloorAO.position.y = 0.004;
+  scene.add(wallFloorAO);
+
+  const ceiling = new THREE.Mesh(new THREE.CircleGeometry(R_WALL, 128),
+    new THREE.MeshBasicMaterial({ map: initTheme.ceilingTex, side: THREE.DoubleSide }));
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = WALL_H;
+  scene.add(ceiling);
+
+  // 4) Ceiling lighting track rail (slim understated dark architectural rail)
+  const TRACK_OFFSET = 1.75;
+  const TRACK_Y = WALL_H - 0.14;
+  const trackRailMat = new THREE.MeshStandardMaterial({ color: 0x45423d, roughness: 0.62, metalness: 0.25 });
+  const trackRail = new THREE.Mesh(
+    new THREE.TorusGeometry(R_WALL - TRACK_OFFSET, 0.020, 8, 160),
+    trackRailMat);
+  trackRail.rotation.x = Math.PI / 2;
+  trackRail.position.y = TRACK_Y;
+  scene.add(trackRail);
+
+  // Shared geometries & materials for understated ceiling track spotlight heads
+  const spotStemGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.12, 8);
+  const spotHeadGeo = new THREE.CylinderGeometry(0.032, 0.038, 0.15, 12);
+  const spotLensGeo = new THREE.CircleGeometry(0.026, 12);
+  const spotLensMat = new THREE.MeshBasicMaterial({ color: 0xeaeef2, transparent: true, opacity: 0.52 });
+  spotLensMat.userData.baseOpacity = 0.52;
+
+  function wrapText(g, text, x, y, maxW, lineH, maxLines) {
+    const chars = [...text]; let line = "", lines = 0;
+    for (const ch of chars) {
+      if (g.measureText(line + ch).width > maxW && line) {
+        g.fillText(line, x, y); y += lineH; line = ch; lines++;
+        if (lines >= maxLines) return y;
+      } else line += ch;
+    }
+    if (line) g.fillText(line, x, y);
+    return y + lineH;
+  }
+  // Smart title line-breaker: prefers breaking right before opening brackets (『「【［[〈《（(〔｛{) or feat./ft.
+  function splitTitleLines(g, text, maxW, maxLines) {
+    const normalized = text
+      .replace(/(\S)\s*(?=[『「【［\[〈《（(〔｛{]|feat\.|ft\.)/gi, "$1\n")
+      .replace(/\s+(?=[『「【［\[〈《（(〔｛{]|feat\.|ft\.)/gi, "\n");
+    const segments = normalized.split("\n").map((s) => s.trim()).filter(Boolean);
+    const out = [];
+    for (const seg of segments) {
+      if (out.length >= maxLines) break;
+      // Tokenize into ASCII words / spaces / individual CJK chars so "feat." or English words never split mid-word
+      const tokens = seg.match(/[A-Za-z0-9._'-]+|\s+|./g) || [];
+      let line = "";
+      for (const tok of tokens) {
+        const cand = line + tok;
+        if (g.measureText(cand).width > maxW && line.trim()) {
+          out.push(line.trimEnd());
+          if (out.length >= maxLines) { line = ""; break; }
+          line = tok.trimStart();
+        } else {
+          line = cand;
+        }
+      }
+      if (line.trim() && out.length < maxLines) out.push(line.trimEnd());
+    }
+    return out;
+  }
+  const MINCHO = "'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', serif";
+  const GARAMOND_META = "'EB Garamond', 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif";
+  // Direct-on-wall museum silkscreen caption (no white board; theme-matched ink printed cleanly on the plaster wall)
+  function captionTexture(p, idx = 0) {
+    const isAsh = currentTheme === "ash";
+    const W = 720, H = 260;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d");
+
+    g.textBaseline = "top";
+    if (isAsh) {
+      g.shadowColor = "rgba(12,12,10,0.34)";
+      g.shadowBlur = 3;
+      g.shadowOffsetY = 1;
+    }
+
+    const tx = 8, maxW = W - 16;
+
+    // Work title (Shippori Mincho, smart line breaks before opening brackets & feat.)
+    g.fillStyle = isAsh ? "#f3efe6" : "#2b2620";
+    g.font = `500 30px ${MINCHO}`;
+    let titleLines = splitTitleLines(g, p.title, maxW, 3);
+    let titleSize = 30, titleLineH = 40;
+    if (titleLines.length >= 3) {
+      titleSize = 25; titleLineH = 34;
+      g.font = `500 ${titleSize}px ${MINCHO}`;
+      titleLines = splitTitleLines(g, p.title, maxW, 3);
+    }
+    let y = 8;
+    for (const ln of titleLines) {
+      g.fillText(ln, tx, y);
+      y += titleLineH;
+    }
+
+    // Quiet wall-printed metadata (date + tags + tiny catalog number)
+    let metaY = y + 10;
+    const metaLine = [p.date, p.tags?.join(" / ")].filter(Boolean).join("   ·   ");
+    if (metaLine) {
+      g.fillStyle = isAsh ? "rgba(243,239,230,0.72)" : "rgba(43,38,32,0.70)";
+      g.font = `400 19px ${GARAMOND_META}`;
+      metaY = wrapText(g, metaLine, tx, metaY, maxW, 26, 2);
+    }
+    // Delicate catalog index tucked beneath
+    g.fillStyle = isAsh ? "rgba(243,239,230,0.46)" : "rgba(43,38,32,0.46)";
+    g.font = `400 15px ${GARAMOND_META}`;
+    g.fillText(`W.${String(idx + 1).padStart(3, "0")}`, tx, metaY + 4);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return tex;
+  }
+  function plateTexture(p) {
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 576;
+    const g = c.getContext("2d");
+    g.fillStyle = "#f6efdd"; g.fillRect(0, 0, 1024, 576);
+    g.strokeStyle = "rgba(160,130,80,.5)"; g.lineWidth = 3; g.strokeRect(28, 28, 968, 520);
+    g.fillStyle = "#3a352c"; g.textAlign = "center"; g.textBaseline = "top";
+    // shrink the title until the whole thing fits in three lines
+    let size = 56;
+    const linesAt = (px) => {
+      g.font = `500 ${px}px ${MINCHO}`;
+      let n = 1, line = "";
+      for (const ch of [...p.title]) {
+        if (g.measureText(line + ch).width > 840 && line) { n++; line = ch; } else line += ch;
+      }
+      return n;
+    };
+    while (size > 30 && linesAt(size) > 3) size -= 4;
+    g.font = `500 ${size}px ${MINCHO}`;
+    const titleH = linesAt(size) * size * 1.35;
+    wrapText(g, p.title, 512, 268 - titleH / 2, 840, size * 1.35, 3);
+    g.font = `400 29px ${GARAMOND_META}`; g.fillStyle = "rgba(58,53,44,.65)";
+    wrapText(g, [p.date, p.tags.join(" / ")].filter(Boolean).join("  ·  "), 512, 462, 880, 38, 2);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+
+  const texLoader = new THREE.TextureLoader();
+  texLoader.setCrossOrigin("anonymous");
+  let frameGroup = new THREE.Group();
+  scene.add(frameGroup);
+  let frames = [];           // {group, plane, mats, pos, angle, thumbState}
+  let galleryFade = 1, galleryFadeTarget = 1, galleryPendingRebuild = false;
+
+  // Authentic multi-spotlight museum wall shadow (3 overlapping rectangular casts from track lights, ref photo 2)
+  // Frame footprint in 256x256 texture: x = 34..222 (w=188), y = 18..194 (h=176, center=106 -> 22px above 128)
+  const shadowTex = (() => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const g = c.getContext("2d");
+    // Cast 3: upper-right track light -> subtle shadow shifted slightly down-left
+    g.save();
+    g.filter = "blur(1.8px)";
+    g.fillStyle = "rgba(22,18,14,0.14)";
+    g.fillRect(29, 30, 188, 180);
+    g.restore();
+    // Cast 2: upper-left track light -> delicate shadow shifted slightly down-right
+    g.save();
+    g.filter = "blur(1.6px)";
+    g.fillStyle = "rgba(22,18,14,0.16)";
+    g.fillRect(43, 28, 188, 179);
+    g.restore();
+    // Cast 1: primary overhead spotlight -> crisp rectangular shadow straight below frame (shorter, tighter drop)
+    g.save();
+    g.filter = "blur(1.0px)";
+    g.fillStyle = "rgba(22,18,14,0.28)";
+    g.fillRect(34, 32, 188, 178);
+    g.restore();
+    // Subtle close ambient shadow directly beneath the bottom rail
+    g.save();
+    g.filter = "blur(2.8px)";
+    g.fillStyle = "rgba(22,18,14,0.14)";
+    g.fillRect(32, 180, 192, 24);
+    g.restore();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+
+  // Procedural subtle bump textures for wood grain & brushed metal
+  function makeGrainTex(isWood) {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = "#808080"; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y++) {
+      const wave = isWood
+        ? Math.sin(y * 0.28) * 18 + Math.sin(y * 0.07) * 14 + (Math.random() - 0.5) * 16
+        : (Math.random() - 0.5) * 26;
+      const v = Math.max(0, Math.min(255, Math.round(128 + wave)));
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(0, y, 256, 1);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  const woodBumpTex = makeGrainTex(true);
+  const metalBumpTex = makeGrainTex(false);
+
+  // Stretched linen oil-canvas weave + delicate painterly brushstroke micro-relief
+  const { canvasBumpTex, canvasRoughTex } = (() => {
+    const S = 256;
+    const c = document.createElement("canvas"); c.width = S; c.height = S;
+    const g = c.getContext("2d");
+    const img = g.createImageData(S, S);
+    const d = img.data;
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const i = (y * S + x) * 4;
+        // Over-under woven linen warp & weft threads + organic thread thickness slub
+        const warp = Math.sin((x / 3.2) * Math.PI * 2) * (0.75 + 0.25 * Math.sin(y * 0.11 + x * 0.04));
+        const weft = Math.sin((y / 3.2) * Math.PI * 2) * (0.75 + 0.25 * Math.sin(x * 0.13 + y * 0.05));
+        const weave = (warp + weft) * 28;
+        // Subtle diagonal painterly impasto micro-strokes
+        const stroke = Math.sin((x * 0.09 + y * 0.05) + Math.sin(y * 0.04) * 2.2) * 14
+                     + Math.sin((x * 0.04 - y * 0.07)) * 8;
+        const grain = (Math.random() - 0.5) * 14;
+        const v = Math.max(0, Math.min(255, Math.round(128 + weave + stroke + grain)));
+        d[i] = d[i + 1] = d[i + 2] = v;
+        d[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    const canvasBumpTex = new THREE.CanvasTexture(c);
+    canvasBumpTex.wrapS = canvasBumpTex.wrapT = THREE.RepeatWrapping;
+    canvasBumpTex.repeat.set(7, 4.5);
+    canvasBumpTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    // Matching subtle roughness variation (thread peaks catch satin oil sheen, valleys stay matte)
+    const rc = document.createElement("canvas"); rc.width = S; rc.height = S;
+    const rg = rc.getContext("2d");
+    const rimg = rg.createImageData(S, S);
+    const rd = rimg.data;
+    for (let i = 0; i < d.length; i += 4) {
+      // Map bump [0..255] to roughness [0.56..0.90] -> [143..230]
+      const rv = Math.round(230 - (d[i] / 255) * 87);
+      rd[i] = rd[i + 1] = rd[i + 2] = rv;
+      rd[i + 3] = 255;
+    }
+    rg.putImageData(rimg, 0, 0);
+    const canvasRoughTex = new THREE.CanvasTexture(rc);
+    canvasRoughTex.wrapS = canvasRoughTex.wrapT = THREE.RepeatWrapping;
+    canvasRoughTex.repeat.set(7, 4.5);
+    return { canvasBumpTex, canvasRoughTex };
+  })();
+
+  // Soft top-down spotlight glaze overlay for artwork surface (clean neutral-cool museum light)
+  const artSheenTex = (() => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(128, 22, 12, 128, 86, 210);
+    grad.addColorStop(0, "rgba(244,249,255,0.40)");
+    grad.addColorStop(0.45, "rgba(240,246,255,0.13)");
+    grad.addColorStop(1, "rgba(236,244,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+
+  // Shared unit geometries & tag-mapped PBR classical/antique museum frame finishes
+  const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const unitPlaneGeo = new THREE.PlaneGeometry(1, 1);
+  const sharedFrameMats = [];
+  function stdMat(opts) {
+    const m = new THREE.MeshStandardMaterial({ transparent: true, envMapIntensity: 0.40, ...opts });
+    sharedFrameMats.push(m);
+    return m;
+  }
+  const matBoardMat = stdMat({ color: 0xf4f0e6, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.16, bumpMap: canvasBumpTex, bumpScale: 0.002 });
+
+  // Subtle narrow rectangular top shadow cast by the upper outer frame onto the white matboard
+  const frameOnMatTex = (() => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const g = c.getContext("2d");
+    const gr = g.createLinearGradient(0, 0, 0, 11);
+    gr.addColorStop(0, "rgba(20,16,12,0.30)");
+    gr.addColorStop(0.55, "rgba(20,16,12,0.20)");
+    gr.addColorStop(0.82, "rgba(20,16,12,0.07)");
+    gr.addColorStop(1, "rgba(20,16,12,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 11);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const frameOnMatMat = new THREE.MeshBasicMaterial({ map: frameOnMatTex, transparent: true, opacity: 0.92, depthWrite: false });
+  frameOnMatMat.userData.baseOpacity = 0.92;
+  sharedFrameMats.push(frameOnMatMat);
+
+  // Classical "8206" antique gallery molding relief (512x256: u = along rail, v = inner 0 -> outer 1)
+  // Three signature bands inspired by antique gold / silver / distressed white museum frames:
+  //   1) Inner scalloped dentil/wave border (v = 0.08..0.24)
+  //   2) Wide center band with rhythmic fan-palmette motifs & linking scroll vines (v = 0.28..0.78)
+  //   3) Outer fine notched-bead rim (v = 0.84..0.96)
+  const { carvedHeight, carvedBumpTex } = (() => {
+    const W = 512, H = 256;
+    const h = new Float32Array(W * H);
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    g.fillStyle = "#888888";
+    g.fillRect(0, 0, W, H);
+
+    // Subtle recessed groove lines separating the 3 bands
+    const drawGroove = (y, w, alpha) => {
+      const gr = g.createLinearGradient(0, y - w, 0, y + w);
+      gr.addColorStop(0, "rgba(255,255,255,0)");
+      gr.addColorStop(0.5, `rgba(20,20,20,${alpha})`);
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, y - w, W, w * 2);
+    };
+    drawGroove(18, 6, 0.55);
+    drawGroove(64, 7, 0.65);
+    drawGroove(206, 7, 0.65);
+
+    // 1) Inner scalloped U-wave / dentil trim (y = 22..56)
+    const dentils = 16;
+    const dw = W / dentils;
+    for (let i = 0; i < dentils; i++) {
+      const cx = (i + 0.5) * dw;
+      // Dark carved recess channel
+      g.strokeStyle = "rgba(28,28,28,0.72)";
+      g.lineWidth = 3.2;
+      g.beginPath();
+      g.arc(cx, 38, dw * 0.30, 0, Math.PI, false);
+      g.stroke();
+      // Raised inner ridge
+      g.fillStyle = "rgba(232,232,232,0.58)";
+      g.beginPath();
+      g.arc(cx, 36, dw * 0.20, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // 2) Center band: rhythmic fan-palmette motifs linked by flowing antique scroll vines (y = 72..198)
+    const motifs = 4;
+    const mw = W / motifs;
+    for (let i = 0; i < motifs; i++) {
+      const cx = (i + 0.5) * mw;
+      const cy = 152;
+      // Linking S-scroll vine between palmettes (dark incised line + soft raised shoulder)
+      g.strokeStyle = "rgba(26,26,26,0.62)";
+      g.lineWidth = 3.2;
+      g.beginPath();
+      g.moveTo(cx - mw * 0.48, 128);
+      g.bezierCurveTo(cx - mw * 0.32, 92, cx - mw * 0.18, 168, cx - mw * 0.14, 152);
+      g.moveTo(cx + mw * 0.14, 152);
+      g.bezierCurveTo(cx + mw * 0.18, 168, cx + mw * 0.32, 92, cx + mw * 0.48, 128);
+      g.stroke();
+
+      g.strokeStyle = "rgba(235,235,235,0.48)";
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(cx - mw * 0.48, 124);
+      g.bezierCurveTo(cx - mw * 0.32, 88, cx - mw * 0.18, 164, cx - mw * 0.14, 148);
+      g.moveTo(cx + mw * 0.14, 148);
+      g.bezierCurveTo(cx + mw * 0.18, 164, cx + mw * 0.32, 88, cx + mw * 0.48, 124);
+      g.stroke();
+
+      // Fan-shaped palmette petals (5 sculpted leaves radiating upward from base)
+      const petals = [-0.62, -0.30, 0, 0.30, 0.62];
+      petals.forEach((ang, pi) => {
+        const len = pi === 2 ? 56 : (Math.abs(pi - 2) === 1 ? 48 : 38);
+        const rad = pi === 2 ? 7.5 : 6.0;
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(ang);
+        // Carved dark outline around petal
+        g.fillStyle = "rgba(24,24,24,0.68)";
+        g.beginPath();
+        g.ellipse(0, -len * 0.56, rad + 2.5, len * 0.48, 0, 0, Math.PI * 2);
+        g.fill();
+        // Raised sculpted petal crest
+        g.fillStyle = "rgba(244,244,244,0.82)";
+        g.beginPath();
+        g.ellipse(0, -len * 0.56, rad, len * 0.42, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      });
+      // Palmette base knot
+      g.fillStyle = "rgba(240,240,240,0.80)";
+      g.beginPath(); g.arc(cx, cy + 4, 8, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(24,24,24,0.65)"; g.lineWidth = 2.2; g.stroke();
+
+      // Small V-bud accent halfway between palmettes
+      const mx = cx + mw * 0.5;
+      g.strokeStyle = "rgba(28,28,28,0.58)"; g.lineWidth = 2.6;
+      g.beginPath(); g.moveTo(mx - 10, 148); g.lineTo(mx, 118); g.lineTo(mx + 10, 148); g.stroke();
+      g.fillStyle = "rgba(236,236,236,0.68)";
+      g.beginPath(); g.arc(mx, 126, 4.5, 0, Math.PI * 2); g.fill();
+    }
+
+    // 3) Outer fine notched-bead rim (y = 216..244)
+    const beads = 28;
+    const bw = W / beads;
+    for (let i = 0; i < beads; i++) {
+      const bx = (i + 0.5) * bw;
+      g.fillStyle = "rgba(28,28,28,0.60)";
+      g.beginPath(); g.ellipse(bx, 230, bw * 0.38, 12, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(240,240,240,0.78)";
+      g.beginPath(); g.ellipse(bx, 229, bw * 0.26, 9, 0, 0, Math.PI * 2); g.fill();
+    }
+
+    // Subtle organic gesso/metal micro-grain
+    const img = g.getImageData(0, 0, W, H);
+    const d = img.data;
+    for (let i = 0; i < W * H; i++) {
+      const idx = i * 4;
+      const v = Math.max(0, Math.min(255, d[idx] + (Math.random() - 0.5) * 14));
+      d[idx] = d[idx + 1] = d[idx + 2] = v;
+      h[i] = v / 255;
+    }
+    g.putImageData(img, 0, 0);
+
+    const carvedBumpTex = new THREE.CanvasTexture(c);
+    carvedBumpTex.wrapS = carvedBumpTex.wrapT = THREE.RepeatWrapping;
+    carvedBumpTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return { carvedHeight: h, carvedBumpTex };
+  })();
+
+  // Rich antique patina color maps: deep recess wash, dry-brush gold/bronze wear, age flecks & fine craquelure
+  function makePatinaTex(baseRgb, recessRgb, crestRgb, isWood, useCarving = false, distressRgb = null) {
+    const W = useCarving ? 512 : 256, H = 256;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const [r0, g0, b0] = baseRgb;
+    g.fillStyle = `rgb(${r0},${g0},${b0})`;
+    g.fillRect(0, 0, W, H);
+    // Organic wood / aged varnish grain streaks
+    for (let y = 0; y < H; y++) {
+      const wave = isWood
+        ? Math.sin(y * 0.22) * 0.55 + Math.sin(y * 0.06) * 0.45 + (Math.random() - 0.5) * 0.45
+        : Math.sin(y * 0.14) * 0.35 + (Math.random() - 0.5) * 0.65;
+      const col = wave > 0 ? crestRgb : recessRgb;
+      const a = Math.min(0.28, Math.abs(wave) * (isWood ? 0.22 : 0.14));
+      g.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${a})`;
+      g.fillRect(0, y, W, 1.8);
+    }
+    // Irregular aged patina blotches / darkened antique varnish clouds
+    for (let i = 0; i < 36; i++) {
+      const bx = (i * 97 + 19) % W, by = (i * 53 + 11) % H, br = 18 + (i % 5) * 14;
+      const mg = g.createRadialGradient(bx, by, 2, bx, by, br);
+      const col = i % 3 === 0 ? crestRgb : recessRgb;
+      mg.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${i % 3 === 0 ? 0.14 : 0.22})`);
+      mg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = mg; g.fillRect(0, 0, W, H);
+    }
+    if (useCarving) {
+      const img = g.getImageData(0, 0, W, H);
+      const d = img.data;
+      for (let i = 0; i < W * H; i++) {
+        const hv = carvedHeight[i]; // 0..1 (~0.53 neutral)
+        const delta = (hv - 0.54) * 2.35;
+        const idx = i * 4;
+        if (delta < 0) {
+          // Heavy antique umber/sepia wash pooled deeply inside every carved groove
+          const k = Math.min(0.96, -delta * 1.55);
+          d[idx]     = Math.round(d[idx]     * (1 - k) + recessRgb[0] * k);
+          d[idx + 1] = Math.round(d[idx + 1] * (1 - k) + recessRgb[1] * k);
+          d[idx + 2] = Math.round(d[idx + 2] * (1 - k) + recessRgb[2] * k);
+        } else {
+          // Rubbed-back antique highlights on raised carved palmettes & beads
+          const k = Math.min(0.72, delta * 1.15);
+          d[idx]     = Math.round(d[idx]     * (1 - k) + crestRgb[0] * k);
+          d[idx + 1] = Math.round(d[idx + 1] * (1 - k) + crestRgb[1] * k);
+          d[idx + 2] = Math.round(d[idx + 2] * (1 - k) + crestRgb[2] * k);
+        }
+      }
+      g.putImageData(img, 0, 0);
+    }
+    if (distressRgb) {
+      // Bold dry-brush antique gold/bronze wear along ridges, edges & carved shoulders
+      const [dr, dg, db] = distressRgb;
+      const bands = [14, 48, 72, 130, 198, 228, 244];
+      bands.forEach((by, bi) => {
+        for (let s = 0; s < 24; s++) {
+          const sx = (s * 41 + bi * 23) % W;
+          const sw = 14 + ((s * 19 + bi * 11) % 42);
+          const sh = 3 + ((s * 7 + bi * 5) % 9);
+          const a = 0.24 + ((s * 13) % 10) * 0.036;
+          g.fillStyle = `rgba(${dr},${dg},${db},${a})`;
+          g.fillRect(sx, by - sh / 2 + ((s % 3) - 1) * 3, sw, sh);
+        }
+      });
+      // Fine dry-brush wear scratches along the molding
+      for (let s = 0; s < 150; s++) {
+        const sx = (s * 71) % W;
+        const sy = (s * 37) % H;
+        const sw = 12 + (s % 34);
+        g.fillStyle = `rgba(${dr},${dg},${db},${0.18 + (s % 5) * 0.06})`;
+        g.fillRect(sx, sy, sw, 1.6);
+      }
+    }
+    // Fine antique craquelure hairlines & dark age speckles (authentic museum patina)
+    g.strokeStyle = `rgba(${recessRgb[0]},${recessRgb[1]},${recessRgb[2]},0.34)`;
+    g.lineWidth = 0.9;
+    for (let k = 0; k < 42; k++) {
+      let cx = (k * 83 + 17) % W, cy = (k * 47 + 9) % H;
+      g.beginPath(); g.moveTo(cx, cy);
+      for (let seg = 0; seg < 4; seg++) {
+        cx += ((k + seg * 7) % 15) - 7;
+        cy += ((k * 3 + seg * 11) % 15) - 7;
+        g.lineTo(cx, cy);
+      }
+      g.stroke();
+    }
+    for (let p = 0; p < 220; p++) {
+      const px = (p * 113 + 7) % W, py = (p * 61 + 13) % H;
+      g.fillStyle = `rgba(${recessRgb[0]},${recessRgb[1]},${recessRgb[2]},${0.18 + (p % 4) * 0.08})`;
+      g.fillRect(px, py, 1.6, 1.6);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+
+  // 6 heavily patinated antique carved wood & metal museum frame finishes mapped by primary tag:
+  //   walnut   : Heavily Aged Carved Walnut with rubbed antique gold (ボーカル楽曲制作 / 楽曲制作 / 編曲)
+  //   rosewood : Deep Aged Carved Rosewood with mahogany wash & bronze-gold rub (コラボ / コンピ参加)
+  //   white    : Shabby Antique White with heavy rubbed antique gold distressing (カバーINST制作)
+  //   maple    : Antique Honey Maple with dark amber wash & rubbed gold wear (個人リリース / 自主制作音源 / default)
+  //   gold     : Deeply Patinated Antique Gold with dark espresso recesses (劇伴/BGM)
+  //   silver   : Tarnished Antique Silver with heavy charcoal wash (Mix / Key. / イベント・ライブ)
+  const FRAME_STYLES = {
+    walnut: {
+      outer: stdMat({
+        map: makePatinaTex([84, 56, 35], [22, 13, 7], [154, 118, 72], true, true, [168, 132, 66]),
+        roughness: 0.60, metalness: 0.22, bumpMap: carvedBumpTex, bumpScale: 0.038,
+      }),
+      fillet: stdMat({
+        map: makePatinaTex([182, 146, 78], [76, 54, 22], [232, 202, 134], false, false, [164, 128, 62]),
+        roughness: 0.44, metalness: 0.54, bumpMap: metalBumpTex, bumpScale: 0.005,
+      }),
+    },
+    rosewood: {
+      outer: stdMat({
+        map: makePatinaTex([98, 42, 36], [26, 9, 8], [160, 88, 70], true, true, [164, 120, 58]),
+        roughness: 0.58, metalness: 0.22, bumpMap: carvedBumpTex, bumpScale: 0.038,
+      }),
+      fillet: stdMat({
+        map: makePatinaTex([170, 128, 70], [66, 36, 18], [222, 184, 120], false, false, [156, 114, 54]),
+        roughness: 0.46, metalness: 0.50, bumpMap: metalBumpTex, bumpScale: 0.005,
+      }),
+    },
+    white: {
+      outer: stdMat({
+        map: makePatinaTex([228, 222, 208], [94, 70, 30], [248, 244, 234], false, true, [152, 116, 52]),
+        roughness: 0.64, metalness: 0.18, bumpMap: carvedBumpTex, bumpScale: 0.038,
+      }),
+      fillet: stdMat({
+        map: makePatinaTex([210, 196, 170], [98, 72, 32], [240, 232, 212], false, false, [158, 122, 56]),
+        roughness: 0.50, metalness: 0.34, bumpMap: metalBumpTex, bumpScale: 0.005,
+      }),
+    },
+    maple: {
+      outer: stdMat({
+        map: makePatinaTex([196, 160, 110], [82, 56, 26], [236, 210, 162], true, true, [166, 126, 58]),
+        roughness: 0.62, metalness: 0.18, bumpMap: carvedBumpTex, bumpScale: 0.038,
+      }),
+      fillet: stdMat({
+        map: makePatinaTex([210, 180, 130], [92, 66, 32], [244, 224, 182], false, false, [170, 132, 64]),
+        roughness: 0.50, metalness: 0.36, bumpMap: metalBumpTex, bumpScale: 0.005,
+      }),
+    },
+    gold: {
+      outer: stdMat({
+        map: makePatinaTex([168, 130, 58], [48, 32, 12], [236, 204, 122], false, true, [196, 158, 76]),
+        roughness: 0.46, metalness: 0.58, bumpMap: carvedBumpTex, bumpScale: 0.042,
+      }),
+      fillet: stdMat({
+        map: makePatinaTex([136, 100, 40], [46, 30, 10], [206, 172, 92], false, false, [186, 148, 68]),
+        roughness: 0.48, metalness: 0.54, bumpMap: metalBumpTex, bumpScale: 0.005,
+      }),
+    },
+    silver: {
+      outer: stdMat({
+        map: makePatinaTex([154, 149, 140], [44, 40, 36], [222, 218, 208], false, true, [188, 180, 166]),
+        roughness: 0.48, metalness: 0.58, bumpMap: carvedBumpTex, bumpScale: 0.038,
+      }),
+      fillet: stdMat({
+        map: makePatinaTex([176, 170, 158], [64, 58, 52], [230, 226, 216], false, false, [196, 188, 174]),
+        roughness: 0.44, metalness: 0.60, bumpMap: metalBumpTex, bumpScale: 0.005,
+      }),
+    },
+  };
+
+  function pickFrameStyle(p) {
+    const tags = p.tags || [];
+    if (tags.includes("カバーINST制作")) return FRAME_STYLES.white;
+    if (tags.includes("コラボ") || tags.includes("コンピ参加")) return FRAME_STYLES.rosewood;
+    if (tags.includes("ボーカル楽曲制作") || tags.includes("楽曲制作") || tags.includes("編曲")) return FRAME_STYLES.walnut;
+    if (tags.includes("劇伴/BGM")) return FRAME_STYLES.gold;
+    if (tags.includes("Mix") || tags.includes("Key.") || tags.includes("イベント・ライブ")) return FRAME_STYLES.silver;
+    return FRAME_STYLES.maple;
+  }
+
+  // Softly beveled museum molding dimensions with generous window-cut matboard
+  const MAT_W = 0.095;
+  const FILLET_W = 0.020;
+  const OUTER_W = 0.072;
+  const FRAME_PAD = MAT_W + FILLET_W + OUTER_W;
+
+  // Soft museum spotlight halo centered on each painting (velvety circular falloff, reaches 0 well before quad edge)
+  const spotConeTex = (() => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(128, 120, 14, 128, 128, 120);
+    grad.addColorStop(0, "rgba(248,251,255,0.60)");
+    grad.addColorStop(0.32, "rgba(245,249,255,0.34)");
+    grad.addColorStop(0.62, "rgba(240,245,255,0.11)");
+    grad.addColorStop(0.85, "rgba(236,242,255,0.02)");
+    grad.addColorStop(1, "rgba(236,242,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+
+  // Curved wall-hugging patch geometry so wide spotlight halos never clip through the cylindrical wall
+  const curvedSpotGeos = new Map();
+  function getCurvedSpotGeo(w, h) {
+    const key = `${w.toFixed(2)}x${h.toFixed(2)}`;
+    if (curvedSpotGeos.has(key)) return curvedSpotGeos.get(key);
+    const geo = new THREE.PlaneGeometry(w, h, 20, 1);
+    const pos = geo.attributes.position;
+    const rSurface = R_WALL - 0.018;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const zWall = (R_WALL - 0.06) - Math.sqrt(Math.max(1, rSurface * rSurface - x * x));
+      pos.setZ(i, zWall);
+    }
+    pos.needsUpdate = true;
+    curvedSpotGeos.set(key, geo);
+    return geo;
+  }
+
+  // Soft clean light pool reflected onto the gallery floor below each frame
+  const floorGlowTex = (() => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(128, 128, 8, 128, 128, 124);
+    grad.addColorStop(0, "rgba(244,248,255,0.26)");
+    grad.addColorStop(0.55, "rgba(238,244,255,0.10)");
+    grad.addColorStop(1, "rgba(234,242,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+
+  const floorGlowMat = new THREE.MeshBasicMaterial({
+    map: floorGlowTex, color: initTheme.spotTint, transparent: true, opacity: initTheme.floorGlow,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  floorGlowMat.userData.baseOpacity = initTheme.floorGlow;
+  sharedFrameMats.push(floorGlowMat);
+
+  // Subtle Street-View-inspired architectural floor chevrons for touch/mobile walking mode:
+  // separate forward (left-corridor) and backward (right-corridor) chevrons so the right-side
+  // arrow appears only when the user can actually step back to the right.
+  function makeSingleChevronTex(pointForward) {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const g = c.getContext("2d");
+    g.clearRect(0, 0, 256, 256);
+    g.strokeStyle = "#ffffff";
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    if (pointForward) {
+      // Primary forward chevron (+Z, toward bottom of canvas)
+      g.lineWidth = 8;
+      g.globalAlpha = 0.92;
+      g.beginPath();
+      g.moveTo(56, 124);
+      g.lineTo(128, 190);
+      g.lineTo(200, 124);
+      g.stroke();
+      // Subtle echo chevron
+      g.lineWidth = 5.5;
+      g.globalAlpha = 0.42;
+      g.beginPath();
+      g.moveTo(76, 82);
+      g.lineTo(128, 130);
+      g.lineTo(180, 82);
+      g.stroke();
+    } else {
+      // Backward chevron (-Z, toward top of canvas)
+      g.lineWidth = 8;
+      g.globalAlpha = 0.88;
+      g.beginPath();
+      g.moveTo(56, 132);
+      g.lineTo(128, 66);
+      g.lineTo(200, 132);
+      g.stroke();
+      // Subtle echo chevron
+      g.lineWidth = 5.5;
+      g.globalAlpha = 0.4;
+      g.beginPath();
+      g.moveTo(76, 174);
+      g.lineTo(128, 126);
+      g.lineTo(180, 174);
+      g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  const floorGuideColor = currentTheme === "ash" ? 0xebe6dc : 0x3a342c;
+  const floorFwdMat = new THREE.MeshBasicMaterial({
+    map: makeSingleChevronTex(true), color: floorGuideColor,
+    transparent: true, opacity: 0, depthWrite: false,
+  });
+  const floorBwdMat = new THREE.MeshBasicMaterial({
+    map: makeSingleChevronTex(false), color: floorGuideColor,
+    transparent: true, opacity: 0, depthWrite: false,
+  });
+  const floorGuideGroup = new THREE.Group();
+  const floorFwdPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), floorFwdMat);
+  floorFwdPlane.rotation.x = -Math.PI / 2;
+  floorFwdPlane.position.z = 0.56;
+  const floorBwdPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), floorBwdMat);
+  floorBwdPlane.rotation.x = -Math.PI / 2;
+  floorBwdPlane.position.z = -0.56;
+  floorGuideGroup.add(floorFwdPlane, floorBwdPlane);
+  scene.add(floorGuideGroup);
+
+  function isTouchOrMobileGallery() {
+    if (document.documentElement.dataset.previewTouch === "true") return true;
+    if (document.documentElement.dataset.previewTouch === "false") return false;
+    return window.innerWidth < 760 || window.matchMedia("(hover: none), (pointer: coarse)").matches;
+  }
+
+  function disposeFrames() {
+    frames.forEach((f) => f.mats.forEach((m) => {
+      if (m.map && m.map !== shadowTex && m.map !== spotConeTex && m.map !== artSheenTex) m.map.dispose();
+      m.dispose();
+    }));
+    frameGroup.clear();
+    frames = [];
+  }
+  // Seamless 1-piece beveled picture-frame molding (rounded chamfers + natural 45° mitered corners, cached)
+  const ringGeos = new Map();
+  function getBeveledFrameGeo(innerW, innerH, barW, depth, bevelSize, bevelThick, segs = 3) {
+    const key = `${innerW.toFixed(3)}_${innerH.toFixed(3)}_${barW.toFixed(3)}_${depth.toFixed(3)}_${bevelSize.toFixed(3)}`;
+    if (ringGeos.has(key)) return ringGeos.get(key);
+    const hw = innerW / 2 + barW - bevelSize;
+    const hh = innerH / 2 + barW - bevelSize;
+    const ihw = innerW / 2 + bevelSize;
+    const ihh = innerH / 2 + bevelSize;
+    const shape = new THREE.Shape();
+    shape.moveTo(-hw, -hh);
+    shape.lineTo(hw, -hh);
+    shape.lineTo(hw, hh);
+    shape.lineTo(-hw, hh);
+    shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-ihw, -ihh);
+    hole.lineTo(-ihw, ihh);
+    hole.lineTo(ihw, ihh);
+    hole.lineTo(ihw, -ihh);
+    hole.closePath();
+    shape.holes.push(hole);
+    const coreDepth = Math.max(0.004, depth - bevelThick * 2);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: coreDepth,
+      bevelEnabled: true,
+      bevelThickness: bevelThick,
+      bevelSize: bevelSize,
+      bevelSegments: segs,
+      curveSegments: 2,
+    });
+    geo.translate(0, 0, -coreDepth / 2);
+    // Assign 45°-mitered perimeter UVs (u runs along each rail, v runs 0..1 across rail width)
+    // so carved ornaments wrap seamlessly around all 4 sides and miter cleanly at every corner.
+    const posAttr = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const outerHalfW = innerW / 2 + barW;
+    const outerHalfH = innerH / 2 + barW;
+    const repeatPerMeter = 1.65;
+    for (let i = 0; i < posAttr.count; i++) {
+      const px = posAttr.getX(i), py = posAttr.getY(i);
+      const ax = Math.abs(px), ay = Math.abs(py);
+      const isHoriz = (ay - innerH / 2) >= (ax - innerW / 2);
+      if (isHoriz) {
+        const u = px * repeatPerMeter;
+        const v = Math.max(0, Math.min(1, (ay - innerH / 2) / barW));
+        uv.setXY(i, u, v);
+      } else {
+        const u = py * repeatPerMeter;
+        const v = Math.max(0, Math.min(1, (ax - innerW / 2) / barW));
+        uv.setXY(i, u, v);
+      }
+    }
+    uv.needsUpdate = true;
+    ringGeos.set(key, geo);
+    return geo;
+  }
+
+  function layoutFrame(f, a) {
+    const { w, h } = frameSize(a);
+    f.w = w; f.h = h;
+    const matOuterW = w + MAT_W * 2, matOuterH = h + MAT_W * 2;
+    const filletOuterW = matOuterW + FILLET_W * 2, filletOuterH = matOuterH + FILLET_W * 2;
+    const totalW = w + FRAME_PAD * 2, totalH = h + FRAME_PAD * 2;
+
+    // Multi-spotlight overlapping rectangular shadow (frame footprint = 188x176 in 256x256, centered 22px above mid)
+    f.shadow.scale.set(totalW * (256 / 188), totalH * (256 / 176), 1);
+    f.shadow.position.set(0.0, FRAME_Y - totalH * (22 / 176), 0.010);
+
+    // Soft circular museum spotlight halo curved to hug the cylindrical wall seamlessly
+    const haloW = totalW * 1.85;
+    const haloH = Math.max(totalW * 1.65, totalH * 1.95);
+    f.spotCone.geometry = getCurvedSpotGeo(haloW, haloH);
+    f.spotCone.scale.set(1, 1, 1);
+    f.spotCone.position.set(0, FRAME_Y + totalH * 0.06, 0);
+    f.floorGlow.scale.set(totalW * 1.50, 1.40, 1);
+    f.floorGlow.position.set(0, 0.012, 0.75);
+
+    // Artwork sits recessed behind the beveled window-cut white matboard (1.6x depth)
+    f.plane.scale.set(w + 0.022, h + 0.022, 1);
+    f.plane.position.set(0, FRAME_Y, 0.024);
+    f.artSheen.scale.set(w, h, 1);
+    f.artSheen.position.set(0, FRAME_Y, 0.026);
+
+    // Sculpted window-cut museum matboard (~4.8cm recess depth)
+    f.matBoard.geometry = getBeveledFrameGeo(w, h, MAT_W, 0.042, 0.010, 0.010, 2);
+    f.matBoard.scale.set(1, 1, 1);
+    f.matBoard.position.set(0, FRAME_Y, 0.051);
+
+    // Shadow cast by the deep upper outer frame onto the top of the white matboard
+    f.matShadow.scale.set(matOuterW, matOuterH, 1);
+    f.matShadow.position.set(0, FRAME_Y, 0.073);
+
+    // Softly beveled 2-piece museum frame: rounded inner gilded fillet + sculpted beveled outer molding
+    f.filletRing.geometry = getBeveledFrameGeo(matOuterW, matOuterH, FILLET_W, 0.060, 0.006, 0.007, 2);
+    f.filletRing.position.set(0, FRAME_Y, 0.060);
+    f.outerRing.geometry = getBeveledFrameGeo(filletOuterW, filletOuterH, OUTER_W, 0.092, 0.017, 0.018, 3);
+    f.outerRing.position.set(0, FRAME_Y, 0.072);
+
+    // Direct-on-wall caption left-aligned cleanly beneath the frame's outer left edge (like ref)
+    const capW = Math.min(Math.max(w * 0.56, 0.88), 1.04);
+    const capH = capW * 260 / 720;
+    f.caption.scale.set(capW, capH, 1);
+    f.caption.position.set(-totalW / 2 + capW / 2, FRAME_Y - totalH / 2 - capH / 2 - 0.16, 0.020);
+  }
+  function buildFrames() {
+    disposeFrames();
+    state.filtered.forEach((projIdx, pos) => {
+      const p = projects[projIdx];
+      const angle = -AHEAD - pos * STEP;
+      const group = new THREE.Group();
+      group.position.set(Math.cos(angle) * (R_WALL - 0.06), 0, Math.sin(angle) * (R_WALL - 0.06));
+      group.lookAt(0, 0, 0);
+      const mats = [];
+      const mat = (opts) => { const m = new THREE.MeshBasicMaterial({ transparent: true, ...opts }); mats.push(m); return m; };
+      const style = pickFrameStyle(p);
+
+      const themeNow = GALLERY_THEMES[currentTheme];
+      const spotConeMat = mat({
+        map: spotConeTex, color: themeNow.spotTint, opacity: themeNow.spotConeBase,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      spotConeMat.userData.baseOpacity = themeNow.spotConeBase;
+      const spotCone = new THREE.Mesh(unitPlaneGeo, spotConeMat);
+      group.add(spotCone);
+
+      const floorGlow = new THREE.Mesh(unitPlaneGeo, floorGlowMat);
+      floorGlow.rotation.x = -Math.PI / 2;
+      group.add(floorGlow);
+
+      // Subtle ceiling track spotlight fixture aligned to this work on the overhead ring rail
+      const spotStem = new THREE.Mesh(spotStemGeo, trackRailMat);
+      spotStem.position.set(0, TRACK_Y - 0.07, TRACK_OFFSET - 0.06);
+      const spotHead = new THREE.Mesh(spotHeadGeo, trackRailMat);
+      spotHead.position.set(0, TRACK_Y - 0.17, TRACK_OFFSET - 0.06);
+      spotHead.rotation.x = 0.47;
+      const spotLens = new THREE.Mesh(spotLensGeo, spotLensMat);
+      spotLens.position.set(0, -0.086, 0);
+      spotLens.rotation.x = Math.PI / 2;
+      spotHead.add(spotLens);
+      group.add(spotStem, spotHead);
+
+      const shadowMat = mat({ map: shadowTex, opacity: themeNow.shadowOp, depthWrite: false });
+      shadowMat.userData.baseOpacity = themeNow.shadowOp;
+      const shadow = new THREE.Mesh(unitPlaneGeo, shadowMat);
+      group.add(shadow);
+
+      const matBoard = new THREE.Mesh(unitBoxGeo, matBoardMat);
+      group.add(matBoard);
+      const matShadow = new THREE.Mesh(unitPlaneGeo, frameOnMatMat);
+      group.add(matShadow);
+
+      const filletRing = new THREE.Mesh(unitBoxGeo, style.fillet);
+      const outerRing = new THREE.Mesh(unitBoxGeo, style.outer);
+      group.add(filletRing, outerRing);
+
+      // Artwork uses MeshStandardMaterial with fine oil-canvas weave; texture loaded lazily when nearby
+      const artMat = new THREE.MeshStandardMaterial({
+        color: 0xf6efdd,
+        transparent: true,
+        roughness: 1.0,
+        roughnessMap: canvasRoughTex,
+        metalness: 0.0,
+        bumpMap: canvasBumpTex,
+        bumpScale: 0.018,
+        envMapIntensity: 0.28,
+      });
+      mats.push(artMat);
+      const plane = new THREE.Mesh(unitPlaneGeo, artMat);
+      plane.userData.pos = pos;
+      group.add(plane);
+
+      const artSheenMat = mat({
+        map: artSheenTex, color: themeNow.spotTint, opacity: 0.04,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      artSheenMat.userData.baseOpacity = 0.08;
+      const artSheen = new THREE.Mesh(unitPlaneGeo, artSheenMat);
+      group.add(artSheen);
+
+      const caption = new THREE.Mesh(unitPlaneGeo, mat({ depthWrite: false }));
+      caption.visible = false;
+      group.add(caption);
+
+      frameGroup.add(group);
+      const f = {
+        group, plane, artSheen, artSheenMat, shadow, spotCone, spotConeMat, floorGlow,
+        matBoard, matShadow, filletRing, outerRing,
+        caption, captionLoaded: false, plateLoaded: false, mats, pos, angle, projIdx,
+        w: FRAME_W, h: FRAME_H, thumbState: p.thumbnail ? "idle" : "none",
+      };
+      layoutFrame(f, aspectCache.get(projIdx));
+      frames.push(f);
+    });
+    requestRender();
+  }
+  function loadThumb(f) {
+    const p = projects[f.projIdx];
+    // Lazy-generate caption & fallback title plate only when the frame approaches the camera
+    if (!f.captionLoaded) {
+      f.captionLoaded = true;
+      f.caption.material.map = captionTexture(p, f.pos);
+      f.caption.material.needsUpdate = true;
+      f.caption.visible = true;
+      requestRender();
+    }
+    if (!f.plateLoaded && f.thumbState !== "done") {
+      f.plateLoaded = true;
+      f.plane.material.color.setHex(0xffffff);
+      f.plane.material.map = plateTexture(p);
+      f.plane.material.needsUpdate = true;
+      requestRender();
+    }
+    if (f.thumbState !== "idle") return;
+    f.thumbState = "loading";
+    texLoader.load(p.thumbnail, (tex) => {
+      const img = tex.image;
+      // Gently boost saturation & crispness once on load to counteract AgX highlight desaturation
+      let finalTex = tex;
+      try {
+        const c = document.createElement("canvas");
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d");
+        g.filter = "saturate(1.24) contrast(1.04)";
+        g.drawImage(img, 0, 0);
+        finalTex = new THREE.CanvasTexture(c);
+        tex.dispose();
+      } catch {
+        // Fallback safely if cross-origin image cannot be drawn to canvas
+      }
+      finalTex.colorSpace = THREE.SRGBColorSpace;
+      const a = classifyAspect(img.width, img.height);
+      aspectCache.set(f.projIdx, a);
+      layoutFrame(f, a);
+      const planeAspect = f.w / f.h, imgAspect = img.width / img.height;
+      if (imgAspect > planeAspect) { finalTex.repeat.set(planeAspect / imgAspect, 1); finalTex.offset.set((1 - finalTex.repeat.x) / 2, 0); }
+      else { finalTex.repeat.set(1, imgAspect / planeAspect); finalTex.offset.set(0, (1 - finalTex.repeat.y) / 2); }
+      finalTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      f.plane.material.color.setHex(0xffffff);
+      f.plane.material.map?.dispose();
+      f.plane.material.map = finalTex;
+      f.plane.material.needsUpdate = true;
+      f.thumbState = "done";
+      requestRender();
+    }, undefined, () => { f.thumbState = "failed"; });
+  }
+
+  /* camera pose model: (th, r, yaw, y, pitch) with subtle critically-damped inertia */
+  const WALK = { r: R_WALL - 3.4, yaw: 0.30, y: FRAME_Y - 0.04, pitch: -0.02 };
+  const clampWalk = (th) => Math.max(-Math.max(frames.length - 1, 0) * STEP, Math.min(0, th));
+  const arrivedFromCardDive = (() => {
+    try {
+      if (sessionStorage.getItem("sceno_card_dive") === "1") {
+        sessionStorage.removeItem("sceno_card_dive");
+        return true;
+      }
+    } catch {}
+    return root.dataset.diveArrival === "1";
+  })();
+  let pose = arrivedFromCardDive && !reduced
+    ? { th: 0.14, r: R_WALL - 6.1, yaw: 0.10, y: FRAME_Y - 0.04, pitch: -0.02 }
+    : { th: 0, ...WALK };
+  let poseTarget = { th: 0, ...WALK };
+  let poseVel = { th: 0, r: 0, yaw: 0, y: 0, pitch: 0 };
+  let walkTarget = pose.th;
+  function smoothDamp(cur, target, vel, key, smoothTime, dt) {
+    const omega = 2 / Math.max(smoothTime, 0.0001);
+    const x = omega * dt;
+    const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const change = cur - target;
+    const temp = (vel[key] + omega * change) * dt;
+    vel[key] = (vel[key] - omega * temp) * exp;
+    return target + (change + temp) * exp;
+  }
+  function glideTo(target) {
+    let dTh = target.th - pose.th;
+    while (dTh > Math.PI) dTh -= 2 * Math.PI;
+    while (dTh < -Math.PI) dTh += 2 * Math.PI;
+    const next = { ...target, th: pose.th + dTh };
+    if (reduced) {
+      pose = { ...next };
+      poseTarget = { ...next };
+      poseVel = { th: 0, r: 0, yaw: 0, y: 0, pitch: 0 };
+      walkTarget = next.th;
+      return;
+    }
+    poseTarget = next;
+    walkTarget = next.th;
+    requestRender();
+  }
+  function focusPose(pos) {
+    const f = frames[pos];
+    // Stepped back 1–2 steps from the wall so the full frame, caption,
+    // spotlight pool, and spacious gallery air sit comfortably in view.
+    const vTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const hTan = vTan * camera.aspect;
+    const distW = (f.w * 1.55) / hTan;
+    const distH = ((f.h + Math.max(f.w, 1.3) * 260 / 760) / 2 + 0.85) / vTan;
+    const dist = Math.max(distW, distH, 3.4);
+    return { th: f.angle, r: R_WALL - dist, yaw: Math.PI / 2, y: FRAME_Y - 0.04, pitch: -0.02 };
+  }
+  function detailSplitPose(pos) {
+    const f = frames[pos];
+    const vTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const hTan = vTan * camera.aspect;
+    const totalW = f.w + FRAME_PAD * 2;
+    const totalH = f.h + FRAME_PAD * 2;
+    if (isVerticalSplit()) {
+      // Mobile vertical split: measure the exact visible canvas band above the 58% bottom sheet
+      // so the framed painting sits dead-center in that upper window with zero overlap.
+      const rootRect = root.getBoundingClientRect();
+      const canvasRect = container.getBoundingClientRect();
+      const canvasH = Math.max(canvasRect.height, 1);
+      const sheetTopInCanvas = rootRect.height * 0.42 - (canvasRect.top - rootRect.top);
+      const visibleH = Math.max(120, Math.min(canvasH * 0.6, sheetTopInCanvas));
+      const visibleFrac = visibleH / canvasH;
+      const targetNdcY = Math.min(0.78, Math.max(0.42, 1 - 2 * ((visibleH * 0.48) / canvasH)));
+      const distW = (totalW * 0.64) / hTan;
+      const distH = (totalH * 0.68) / (visibleFrac * vTan);
+      const dist = Math.max(distW, distH, 2.75);
+      const desiredShiftY = targetNdcY * dist * vTan;
+      const camY = Math.max(0.45, FRAME_Y - desiredShiftY);
+      const remY = (FRAME_Y - camY) - desiredShiftY;
+      const pitch = remY / dist;
+      return { th: f.angle, r: R_WALL - dist, yaw: Math.PI / 2, y: camY, pitch };
+    }
+    // Desktop horizontal split: place painting dead-on in the LEFT half while info drawer slides in on RIGHT
+    const distW = (totalW * 1.34) / hTan;
+    const distH = (totalH * 0.78) / vTan;
+    const dist = Math.max(distW, distH, 2.75);
+    const rCam = R_WALL - dist;
+    const drawerRatio = Math.min(0.5, 640 / Math.max(window.innerWidth, 1));
+    const shiftFrac = drawerRatio * 0.96;
+    const dThRight = Math.asin(Math.min(0.45, (shiftFrac * dist * hTan) / rCam));
+    // Counter-rotate yaw by -dThRight so camera look direction is strictly parallel to the painting's normal
+    return { th: f.angle + dThRight, r: rCam, yaw: Math.PI / 2 - dThRight, y: FRAME_Y - 0.04, pitch: -0.02 };
+  }
+  function focusWork(pos) {
+    if (!frames.length) return;
+    pos = ((pos % frames.length) + frames.length) % frames.length;
+    state.focusPos = pos;
+    glideTo(focusPose(pos));
+    updateGapButtons();
+  }
+  function unfocus() {
+    const th = state.focusPos !== null ? clampWalk(-state.focusPos * STEP) : pose.th;
+    state.focusPos = null;
+    hideGapButtons();
+    glideTo({ th, ...WALK });
+  }
+  function hideGapButtons() {
+    $("#focus-prev")?.classList.remove("is-visible");
+    $("#focus-next")?.classList.remove("is-visible");
+    $("#panel-gallery").classList.remove("is-focused");
+  }
+  function updateGapButtons() {
+    const pos = state.focusPos;
+    const show = pos !== null && detail.hidden && isTouchOrMobileGallery();
+    const fp = $("#focus-prev"), fn = $("#focus-next");
+    if (fp) fp.classList.toggle("is-visible", show && pos < frames.length - 1);
+    if (fn) fn.classList.toggle("is-visible", show && pos > 0);
+    $("#panel-gallery").classList.toggle("is-focused", pos !== null);
+  }
+
+  /* walking & focus swipe input */
+  let drag = null;
+  container.addEventListener("pointerdown", (e) => {
+    drag = {
+      x: e.clientX, y: e.clientY,
+      lastX: e.clientX, lastY: e.clientY,
+      th: walkTarget, moved: false,
+      startedFocused: state.focusPos !== null,
+      swipeHandled: false,
+    };
+    container.setPointerCapture(e.pointerId);
+  });
+  container.addEventListener("pointermove", (e) => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.lastX = e.clientX; drag.lastY = e.clientY;
+      if (Math.hypot(dx, dy) > 8) {
+        drag.moved = true;
+        if (drag.startedFocused && state.focusPos !== null) {
+          // In focus mode: horizontal swipe steps to next/prev painting on pointerup;
+          // vertical drag exits focus back to the walking corridor.
+          if (Math.abs(dy) > Math.abs(dx) * 1.35 && Math.abs(dy) > 26) {
+            drag.startedFocused = false;
+            unfocus();
+          }
+        } else {
+          walkTarget = clampWalk(drag.th + (Math.abs(dx) > Math.abs(dy) ? dx : dy) * 0.0022);
+          poseTarget = { th: walkTarget, ...WALK };
+          requestRender();
+        }
+      }
+    }
+    hover(e);
+  });
+  container.addEventListener("pointerup", (e) => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    if (d.moved && d.startedFocused && state.focusPos !== null) {
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (Math.abs(dx) >= 34 && Math.abs(dx) >= Math.abs(dy)) {
+        // Right drag reveals left neighbor (+1); left drag reveals right neighbor (-1)
+        const dir = dx > 0 ? +1 : -1;
+        const nextPos = state.focusPos + dir;
+        if (nextPos >= 0 && nextPos < frames.length) {
+          focusWork(nextPos);
+        }
+      }
+      return;
+    }
+    if (!d.moved) clickFrame(e);
+  });
+  container.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (state.focusPos !== null) { unfocus(); return; }
+    const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    walkTarget = clampWalk(walkTarget - d * 0.0018);
+    poseTarget = { th: walkTarget, ...WALK };
+    requestRender();
+  }, { passive: false });
+
+  const raycaster = new THREE.Raycaster();
+  function pick(e) {
+    const rect = container.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(frames.filter(f => f.group.visible).map(f => f.plane));
+    return hits.length ? hits[0].object.userData.pos : null;
+  }
+  function clickFrame(e) {
+    const pos = pick(e);
+    if (pos === null) { if (state.focusPos !== null) unfocus(); return; }
+    if (state.focusPos === pos) openDetail(pos, "gallery");
+    else focusWork(pos);
+  }
+  const pill = $("#m-pill");
+  function hover(e) {
+    if (drag?.moved) { pill.hidden = true; return; }
+    const pos = pick(e);
+    if (pos === null) { pill.hidden = true; container.style.cursor = "grab"; return; }
+    const rect = container.getBoundingClientRect();
+    pill.textContent = state.focusPos === pos ? "作品を開く" : projects[state.filtered[pos]].title;
+    pill.style.left = (e.clientX - rect.left) + "px";
+    pill.style.top = (e.clientY - rect.top) + "px";
+    pill.hidden = false;
+    container.style.cursor = "pointer";
+  }
+  container.addEventListener("pointerleave", () => (pill.hidden = true));
+
+  function resizeGallery() {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.fov = w >= h ? 56 : 70;
+    camera.updateProjectionMatrix();
+    requestRender();
+  }
+  new ResizeObserver(resizeGallery).observe(container);
+  resizeGallery();
+
+  let spotAngleOffset = -AHEAD * 0.55;
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (state.mode !== "gallery" && detail.hidden) return;
+    const curT = GALLERY_THEMES[currentTheme];
+    const inSplit = root.dataset.detailSplit === "true" && state.detailPos !== null && frames[state.detailPos];
+    const targetSpotOffset = inSplit
+      ? (frames[state.detailPos].angle - pose.th)
+      : (state.focusPos !== null ? 0 : -AHEAD * 0.55);
+    const targetSpotIntensity = (state.focusPos !== null ? curT.spotFocus : curT.spotWalk) * galleryFade;
+    const curWalkPos = -pose.th / STEP;
+    const canShowFloorGuide = isTouchOrMobileGallery() && state.focusPos === null && detail.hidden && frames.length > 1;
+    const targetFloorFwdOp = canShowFloorGuide && curWalkPos < frames.length - 1.15 ? 0.56 * galleryFade : 0;
+    const targetFloorBwdOp = canShowFloorGuide && curWalkPos > 0.35 ? 0.52 * galleryFade : 0;
+    const isMoving =
+      galleryPendingRebuild ||
+      Math.abs(galleryFade - galleryFadeTarget) > 0.001 ||
+      Math.abs(floorFwdMat.opacity - targetFloorFwdOp) > 0.002 ||
+      Math.abs(floorBwdMat.opacity - targetFloorBwdOp) > 0.002 ||
+      Math.abs(splitT - splitTarget) > 0.0008 || Math.abs(splitVel.v) > 0.001 ||
+      Math.abs(pose.th - poseTarget.th) > 1e-5 || Math.abs(poseVel.th) > 1e-4 ||
+      Math.abs(pose.r - poseTarget.r) > 1e-4 || Math.abs(poseVel.r) > 1e-3 ||
+      Math.abs(pose.yaw - poseTarget.yaw) > 1e-4 || Math.abs(poseVel.yaw) > 1e-3 ||
+      Math.abs(pose.y - poseTarget.y) > 1e-4 || Math.abs(pose.pitch - poseTarget.pitch) > 1e-4 ||
+      Math.abs(spotAngleOffset - targetSpotOffset) > 1e-4 ||
+      Math.abs(focusSpot.intensity - targetSpotIntensity) > 1e-3;
+    if (!isMoving && !needsRender) return;
+    needsRender = false;
+
+    // Drive split-detail left filter & right pane directly on the exact same smoothDamp spring as the 3D camera
+    if (Math.abs(splitT - splitTarget) > 0.0005 || Math.abs(splitVel.v) > 0.0005) {
+      splitT = reduced ? splitTarget : smoothDamp(splitT, splitTarget, splitVel, "v", 0.34, dt);
+      applySplitVisual(splitT);
+      if (splitTarget === 0 && splitT < 0.004 && Math.abs(splitVel.v) < 0.02) {
+        splitT = 0; splitVel.v = 0;
+        if (detail.classList.contains("is-closing")) {
+          detail.hidden = true;
+          detail.classList.remove("is-closing", "is-gallery-split", "is-vertical-split");
+        }
+        applySplitVisual(0);
+      }
+    }
+
+    // crossfade state machine (camera/angle unchanged)
+    galleryFade += (galleryFadeTarget - galleryFade) * (reduced ? 1 : 1 - Math.exp(-dt / 0.09));
+    if (galleryPendingRebuild && galleryFade < 0.03) {
+      buildFrames();
+      pose.th = clampWalk(pose.th);
+      walkTarget = clampWalk(walkTarget);
+      poseTarget = { th: walkTarget, ...WALK };
+      galleryPendingRebuild = false;
+      galleryFadeTarget = 1;
+      if (state.focusPos !== null) { state.focusPos = null; hideGapButtons(); }
+    }
+    if (reduced) {
+      pose = { ...poseTarget };
+    } else {
+      const thTime = state.focusPos !== null ? 0.34 : 0.28;
+      const bodyTime = state.focusPos !== null ? 0.38 : 0.34;
+      pose.th = smoothDamp(pose.th, poseTarget.th, poseVel, "th", thTime, dt);
+      for (const k of ["r", "yaw", "y", "pitch"]) {
+        pose[k] = smoothDamp(pose[k], poseTarget[k], poseVel, k, bodyTime, dt);
+      }
+    }
+    const pos = new THREE.Vector3(Math.cos(pose.th) * pose.r, pose.y, Math.sin(pose.th) * pose.r);
+    const tangent = new THREE.Vector3(Math.sin(pose.th), 0, -Math.cos(pose.th));
+    const normal = new THREE.Vector3(Math.cos(pose.th), 0, Math.sin(pose.th));
+    const dir = tangent.multiplyScalar(Math.cos(pose.yaw)).add(normal.multiplyScalar(Math.sin(pose.yaw)));
+    camera.position.copy(pos);
+    camera.lookAt(pos.clone().add(dir).add(new THREE.Vector3(0, pose.pitch, 0)));
+    sharedFrameMats.forEach((m) => {
+      m.opacity = (m.userData.baseOpacity ?? 1) * galleryFade;
+    });
+    const walkPos = -pose.th / STEP;
+    // Smoothly blend spotlight offset between focus (0) and walk (-AHEAD * 0.55) so focus/unfocus never flickers
+    spotAngleOffset += (targetSpotOffset - spotAngleOffset) * (reduced ? 1 : 1 - Math.exp(-dt * 5.5));
+    const spotAngle = pose.th + spotAngleOffset;
+    focusSpot.position.set(
+      Math.cos(spotAngle) * (R_WALL - 1.9),
+      FRAME_Y + 2.25,
+      Math.sin(spotAngle) * (R_WALL - 1.9),
+    );
+    focusSpotTarget.position.set(
+      Math.cos(spotAngle) * (R_WALL - 0.1),
+      FRAME_Y,
+      Math.sin(spotAngle) * (R_WALL - 0.1),
+    );
+    focusSpot.intensity += (targetSpotIntensity - focusSpot.intensity) * (reduced ? 1 : 1 - Math.exp(-dt * 8));
+    // Update subtle 3D floor walking guide chevrons (placed closer to center/upper-left along corridor)
+    floorFwdMat.opacity += (targetFloorFwdOp - floorFwdMat.opacity) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
+    floorBwdMat.opacity += (targetFloorBwdOp - floorBwdMat.opacity) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
+    floorFwdPlane.visible = floorFwdMat.opacity > 0.004;
+    floorBwdPlane.visible = floorBwdMat.opacity > 0.004;
+    floorGuideGroup.visible = floorFwdPlane.visible || floorBwdPlane.visible;
+    if (floorGuideGroup.visible) {
+      const guideAngle = pose.th - AHEAD * 1.15;
+      const guideR = R_WALL - 1.85;
+      floorGuideGroup.position.set(Math.cos(guideAngle) * guideR, 0.018, Math.sin(guideAngle) * guideR);
+      floorGuideGroup.lookAt(
+        Math.cos(guideAngle - 0.16) * guideR,
+        0.018,
+        Math.sin(guideAngle - 0.16) * guideR,
+      );
+    }
+
+    // Only keep frames within the visible fog range active (~14 frames instead of ~21)
+    for (const f of frames) {
+      const offset = f.pos - walkPos;
+      f.group.visible = offset > -2.5 && offset < 12;
+      if (f.group.visible) {
+        if (offset < 10) loadThumb(f);
+        // Smooth angular proximity boost (never snaps dark when pressing ←/→)
+        const angDist = Math.abs(f.angle - spotAngle);
+        const prox = Math.max(0, 1 - angDist / (STEP * 1.15));
+        f.spotConeMat.userData.baseOpacity = curT.spotConeBase + prox * curT.spotConeBoost;
+        f.artSheenMat.userData.baseOpacity = 0.04 + prox * 0.02;
+        f.mats.forEach((m) => {
+          m.opacity = (m.userData.baseOpacity ?? 1) * galleryFade;
+        });
+      }
+    }
+    // Position small bare focus arrows (‹ / ›) in the exact whitespace gap between the focused frame and its neighbours,
+    // fading them out smoothly while gliding horizontally between paintings and fading back in once settled.
+    if (state.focusPos !== null && detail.hidden && frames[state.focusPos] && isTouchOrMobileGallery()) {
+      const isGlidingHoriz = Math.abs(pose.th - poseTarget.th) > 0.014 || Math.abs(poseVel.th) > 0.09;
+      const fp = $("#focus-prev"), fn = $("#focus-next");
+      if (fp) fp.classList.toggle("is-visible", !isGlidingHoriz && state.focusPos < frames.length - 1);
+      if (fn) fn.classList.toggle("is-visible", !isGlidingHoriz && state.focusPos > 0);
+      camera.updateMatrixWorld();
+      const W = container.clientWidth, H = container.clientHeight;
+      const ARROW_W = 24, MARGIN = 6;
+      const frameBounds = (fr) => {
+        if (!fr) return null;
+        const half = (fr.w + FRAME_PAD * 2) / 2;
+        const pts = [[-half, FRAME_Y], [half, FRAME_Y]].map(([lx, ly]) => {
+          const v = new THREE.Vector3(lx, ly, 0.1);
+          fr.group.localToWorld(v); v.project(camera);
+          return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };
+        });
+        return {
+          lo: Math.min(pts[0].x, pts[1].x),
+          hi: Math.max(pts[0].x, pts[1].x),
+          cy: (pts[0].y + pts[1].y) / 2,
+        };
+      };
+      const c = frameBounds(frames[state.focusPos]);
+      const placeArrow = (btn, neighbour, side) => {
+        if (!btn) return;
+        const n = frameBounds(neighbour);
+        let x;
+        if (side < 0) {
+          const gapLo = n && n.hi > 0 ? n.hi : 0;
+          x = (gapLo + c.lo) / 2;
+          if (x + ARROW_W / 2 > c.lo - MARGIN) x = c.lo - MARGIN - ARROW_W / 2;
+        } else {
+          const gapHi = n && n.lo < W ? n.lo : W;
+          x = (c.hi + gapHi) / 2;
+          if (x - ARROW_W / 2 < c.hi + MARGIN) x = c.hi + MARGIN + ARROW_W / 2;
+        }
+        x = Math.max(14, Math.min(W - 14, x));
+        btn.style.left = x + "px";
+        btn.style.top = c.cy + "px";
+      };
+      placeArrow(fp, frames[state.focusPos + 1], -1);
+      placeArrow(fn, frames[state.focusPos - 1], +1);
+    }
+    renderer.render(scene, camera);
+  }
+  function applyGalleryTheme(name, fromGlobal = false) {
+    if (!GALLERY_THEMES[name]) return;
+    currentTheme = name;
+    root.dataset.galleryTheme = name;
+    document.documentElement.dataset.siteTheme = name;
+    document.documentElement.classList.toggle("is-ash-route", name === "ash");
+    try { localStorage.setItem("sceno_gallery_theme", name); } catch {}
+    if (!fromGlobal && typeof window.setSiteTheme === "function") {
+      window.setSiteTheme(name);
+      return;
+    }
+    const t = GALLERY_THEMES[name];
+    scene.background.setHex(t.air);
+    scene.fog.color.setHex(t.air);
+    hemiLight.intensity = t.hemi;
+    galleryCoreLight.intensity = t.core;
+    focusSpot.color.setHex(t.spotColor);
+    floorGlowMat.color.setHex(t.spotTint);
+    floorGlowMat.userData.baseOpacity = t.floorGlow;
+    const fgCol = name === "ash" ? 0xebe6dc : 0x3a342c;
+    floorFwdMat.color.setHex(fgCol);
+    floorBwdMat.color.setHex(fgCol);
+    spotLensMat.color.setHex(t.spotColor);
+    baseboardMat.color.setHex(t.baseboardTint);
+    wall.material.map = t.wallTex; wall.material.needsUpdate = true;
+    floor.material.map = t.floorTex; floor.material.needsUpdate = true;
+    ceiling.material.map = t.ceilingTex; ceiling.material.needsUpdate = true;
+    frames.forEach((f) => {
+      f.spotConeMat.color.setHex(t.spotTint);
+      f.artSheenMat.color.setHex(t.spotTint);
+      f.shadow.material.userData.baseOpacity = t.shadowOp;
+      if (!f.captionLoaded) return;
+      const p = projects[f.projIdx];
+      f.caption.material.map?.dispose();
+      f.caption.material.map = captionTexture(p, f.pos);
+      f.caption.material.needsUpdate = true;
+    });
+    $$("[data-theme-btn]").forEach((b) => {
+      const active = b.dataset.themeBtn === name;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+    requestRender();
+  }
+  $$("[data-theme-btn]").forEach((b) => b.addEventListener("click", () => applyGalleryTheme(b.dataset.themeBtn)));
+  window.addEventListener("sceno-theme-change", (e) => {
+    if (e.detail && e.detail !== currentTheme) applyGalleryTheme(e.detail, true);
+    else if (e.detail) applyGalleryTheme(e.detail, true);
+  });
+  window.addEventListener("sceno-preview-touch-change", () => {
+    updateGapButtons();
+    requestRender();
+  });
+
+  computeFiltered();
+  syncListIndex();
+  buildFrames();
+  const initModeParam = new URLSearchParams(location.search).get("mode");
+  const initMode = initModeParam === "list" || initModeParam === "index" ? initModeParam : "gallery";
+  applyGalleryTheme(currentTheme, true);
+  setMode(initMode);
+  animate();
+  if (arrivedFromCardDive) {
+    requestRender();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        root.dataset.diveArrival = "fade";
+        setTimeout(() => {
+          delete root.dataset.diveArrival;
+          document.documentElement.classList.remove("has-vt");
+        }, 1100);
+      });
+    });
+  }
+  // Re-draw already-loaded canvas captions & title plates once Shippori Mincho finishes loading
+  document.fonts?.ready?.then(() => {
+    frames.forEach((f) => {
+      const p = projects[f.projIdx];
+      if (f.captionLoaded) {
+        f.caption.material.map?.dispose();
+        f.caption.material.map = captionTexture(p, f.pos);
+        f.caption.material.needsUpdate = true;
+      }
+      if (f.plateLoaded && f.thumbState === "none") {
+        f.plane.material.map?.dispose();
+        f.plane.material.map = plateTexture(p);
+        f.plane.material.needsUpdate = true;
+      }
+    });
+    requestRender();
+  });
+</script>

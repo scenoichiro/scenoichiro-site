@@ -1,0 +1,646 @@
+---
+const pages = [
+  { label: "Home", path: "/" },
+  { label: "Works GALLERY", path: "/works/" },
+  { label: "Works LIST", path: "/works/?mode=list" },
+  { label: "Works INDEX", path: "/works/?mode=index" },
+  { label: "Merchandise", path: "/shop/" },
+  { label: "About", path: "/about/" },
+  { label: "Contact", path: "/contact/" },
+  { label: "404", path: "/404" },
+];
+
+const devices = [
+  { id: "phone", label: "スマホ", sub: "iPhone 15 / 393×852", width: 393, height: 852, radius: 42, rotatable: true },
+  { id: "ipad", label: "タブレット", sub: "iPad Air / 820×1180", width: 820, height: 1180, radius: 24, rotatable: true },
+  { id: "pc", label: "PC", sub: "Desktop / 1440×900", width: 1440, height: 900, radius: 10, rotatable: false },
+];
+---
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Responsive Preview ｜ Sceno Ichiro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #1c1d20;
+      --bar: #25272b;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eceae4;
+      --muted: rgba(236, 234, 228, 0.58);
+      --accent: #dbe863;
+      --bezel: #111214;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Jost", "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .btn.is-active {
+      background: var(--accent);
+      color: #181a1c;
+      font-weight: 600;
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      padding: 6px 11px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-ghost.is-on {
+      border-color: rgba(219, 232, 99, 0.6);
+      color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .meta-pill {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 6px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .mode-badge {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .mode-badge.is-touch {
+      border-color: rgba(219, 232, 99, 0.45);
+      color: var(--accent);
+      background: rgba(219, 232, 99, 0.08);
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.04), transparent 60%),
+        var(--bg);
+    }
+
+    .stage.is-actual {
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+
+    .frame-scaler {
+      position: relative;
+      flex-shrink: 0;
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .device-shell {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
+      background: var(--bezel);
+      padding: 12px;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.12);
+      transition: border-radius 0.25s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .device-shell[data-device="pc"] {
+      padding: 28px 0 0 0;
+      background: #2b2d31;
+    }
+
+    .pc-dots {
+      display: none;
+      position: absolute;
+      top: 9px;
+      left: 14px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .device-shell[data-device="pc"] .pc-dots {
+      display: flex;
+    }
+
+    .pc-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .pc-url {
+      display: none;
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.45);
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+
+    .device-shell[data-device="pc"] .pc-url {
+      display: block;
+    }
+
+    .viewport-mask {
+      overflow: hidden;
+      background: #fff;
+      position: relative;
+    }
+
+    iframe {
+      display: block;
+      border: 0;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="toolbar">
+      <!-- Device switcher -->
+      <div class="group">
+        <div class="seg" role="group" aria-label="デバイス切替">
+          {devices.map((d, idx) => (
+            <button
+              type="button"
+              class={`btn ${idx === 0 ? "is-active" : ""}`}
+              data-device-btn={d.id}
+              title={d.sub}
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
+
+        <button type="button" class="btn btn-ghost" id="btn-rotate" title="縦 / 横を切り替え">
+          ⟳ 縦/横
+        </button>
+
+        <button type="button" class="btn btn-ghost is-on" id="btn-fit" title="ウィンドウに収まるように自動縮小">
+          自動フィット
+        </button>
+
+        <span class="meta-pill" id="size-readout">393 × 852 (100%)</span>
+        <span class="mode-badge is-touch" id="input-mode-badge">タッチ想定（ホバーなし）</span>
+      </div>
+
+      <!-- Page switcher -->
+      <div class="group">
+        <div class="seg" role="group" aria-label="ページ切替">
+          {pages.map((p, idx) => (
+            <button
+              type="button"
+              class={`btn ${idx === 0 ? "is-active" : ""}`}
+              data-page-btn={p.path}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Theme & Actions -->
+      <div class="group">
+        <div class="seg" role="group" aria-label="テーマ切替">
+          <button type="button" class="btn" data-theme-btn="cream">IVORY</button>
+          <button type="button" class="btn" data-theme-btn="ash">ASH</button>
+        </div>
+
+        <button type="button" class="btn btn-ghost" id="btn-reload" title="再読み込み">↻</button>
+        <a class="btn btn-ghost" id="btn-open" href="/" target="_blank" rel="noopener" style="text-decoration:none;" title="別タブで開く">↗</a>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="frame-scaler" id="frame-scaler">
+        <div class="device-shell" id="device-shell" data-device="phone">
+          <div class="pc-dots" aria-hidden="true">
+            <span class="pc-dot"></span>
+            <span class="pc-dot"></span>
+            <span class="pc-dot"></span>
+          </div>
+          <div class="pc-url" id="pc-url">localhost:4321/</div>
+          <div class="viewport-mask" id="viewport-mask">
+            <iframe id="preview-frame" src="/" title="Responsive Preview"></iframe>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script define:vars={{ devices }}>
+    const deviceMap = Object.fromEntries(devices.map((d) => [d.id, d]));
+
+    const state = {
+      device: "phone",
+      landscape: false,
+      fit: true,
+      path: "/",
+    };
+
+    const stage = document.getElementById("stage");
+    const scaler = document.getElementById("frame-scaler");
+    const shell = document.getElementById("device-shell");
+    const mask = document.getElementById("viewport-mask");
+    const iframe = document.getElementById("preview-frame");
+    const sizeReadout = document.getElementById("size-readout");
+    const inputModeBadge = document.getElementById("input-mode-badge");
+    const pcUrl = document.getElementById("pc-url");
+    const btnRotate = document.getElementById("btn-rotate");
+    const btnFit = document.getElementById("btn-fit");
+    const btnReload = document.getElementById("btn-reload");
+    const btnOpen = document.getElementById("btn-open");
+
+    const deviceBtns = Array.from(document.querySelectorAll("[data-device-btn]"));
+    const pageBtns = Array.from(document.querySelectorAll("[data-page-btn]"));
+    const themeBtns = Array.from(document.querySelectorAll("[data-theme-btn]"));
+
+    function getCurrentTheme() {
+      try {
+        return localStorage.getItem("sceno_gallery_theme") === "cream" ? "cream" : "ash";
+      } catch {
+        return "ash";
+      }
+    }
+
+    function syncThemeButtons() {
+      const current = getCurrentTheme();
+      themeBtns.forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.themeBtn === current);
+      });
+    }
+
+    function applyTheme(theme) {
+      try {
+        localStorage.setItem("sceno_gallery_theme", theme);
+        const win = iframe.contentWindow;
+        if (win && typeof win.setSiteTheme === "function") {
+          win.setSiteTheme(theme);
+        }
+      } catch {}
+      syncThemeButtons();
+    }
+
+    const TOUCH_CURSOR_SVG = encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="rgba(255,255,255,0.28)" stroke="rgba(20,20,20,0.45)" stroke-width="1.5"/></svg>`
+    );
+
+    function isTouchDevice() {
+      return state.device === "phone" || state.device === "ipad";
+    }
+
+    function walkCssRules(rules, isTouch) {
+      for (const rule of Array.from(rules || [])) {
+        if (rule.type === CSSRule.STYLE_RULE) {
+          if (rule.__origSelector === undefined && rule.selectorText && rule.selectorText.includes(":hover")) {
+            rule.__origSelector = rule.selectorText;
+          }
+          if (rule.__origSelector !== undefined) {
+            try {
+              rule.selectorText = isTouch
+                ? rule.__origSelector.replace(/:hover\b/g, ".__preview_no_hover__")
+                : rule.__origSelector;
+            } catch {}
+          }
+        } else if (rule.type === CSSRule.MEDIA_RULE) {
+          if (rule.__origMedia === undefined && rule.media) {
+            const mt = rule.media.mediaText || "";
+            if (/hover\s*:\s*hover|pointer\s*:\s*fine/i.test(mt)) {
+              rule.__origMedia = mt;
+            }
+          }
+          if (rule.__origMedia !== undefined) {
+            try {
+              rule.media.mediaText = isTouch ? "not all" : rule.__origMedia;
+            } catch {}
+          }
+          if (rule.cssRules) walkCssRules(rule.cssRules, isTouch);
+        } else if (rule.cssRules) {
+          walkCssRules(rule.cssRules, isTouch);
+        }
+      }
+    }
+
+    function installTouchSimOnWindow(win) {
+      if (!win || win.__scenoTouchSimInstalled) return;
+      win.__scenoTouchSimInstalled = true;
+
+      const hoverOnlyEvents = [
+        "mouseover",
+        "mouseenter",
+        "mouseout",
+        "mouseleave",
+        "pointerover",
+        "pointerenter",
+        "pointerout",
+        "pointerleave",
+      ];
+      hoverOnlyEvents.forEach((evt) => {
+        win.addEventListener(
+          evt,
+          (e) => {
+            if (!win.__scenoTouchSimActive) return;
+            e.stopImmediatePropagation();
+          },
+          true
+        );
+      });
+
+      ["mousemove", "pointermove"].forEach((evt) => {
+        win.addEventListener(
+          evt,
+          (e) => {
+            if (!win.__scenoTouchSimActive) return;
+            // Allow drag gestures while button is pressed, block passive hover moves
+            if (e.buttons === 0) {
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      });
+    }
+
+    function syncTouchSimulation() {
+      const isTouch = isTouchDevice();
+
+      inputModeBadge.textContent = isTouch
+        ? "タッチ想定（ホバーなし）"
+        : "マウス想定（ホバーあり）";
+      inputModeBadge.classList.toggle("is-touch", isTouch);
+
+      try {
+        const win = iframe.contentWindow;
+        const doc = iframe.contentDocument;
+        if (!win || !doc) return;
+
+        installTouchSimOnWindow(win);
+        const prevTouch = doc.documentElement.dataset.previewTouch;
+        const nextTouch = isTouch ? "true" : "false";
+        win.__scenoTouchSimActive = isTouch;
+        doc.documentElement.dataset.previewTouch = nextTouch;
+
+        if (prevTouch !== nextTouch) {
+          win.dispatchEvent(
+            new win.CustomEvent("sceno-preview-touch-change", {
+              detail: { isTouch },
+            })
+          );
+        }
+
+        // Toggle CSS :hover & @media (hover: hover) rules inside iframe
+        for (const sheet of Array.from(doc.styleSheets || [])) {
+          try {
+            walkCssRules(sheet.cssRules, isTouch);
+          } catch {
+            // Cross-origin stylesheets (e.g. Google Fonts) cannot be inspected
+          }
+        }
+
+        // Apply subtle finger-circle cursor & clear any lingering hover pills
+        let touchStyle = doc.getElementById("__preview-touch-style");
+        if (isTouch) {
+          if (!touchStyle) {
+            touchStyle = doc.createElement("style");
+            touchStyle.id = "__preview-touch-style";
+            touchStyle.textContent = `
+              html[data-preview-touch="true"],
+              html[data-preview-touch="true"] * {
+                cursor: url("data:image/svg+xml,${TOUCH_CURSOR_SVG}") 16 16, auto !important;
+              }
+              html[data-preview-touch="true"] .m-pill,
+              html[data-preview-touch="true"] .m-dot-pill {
+                opacity: 0 !important;
+                pointer-events: none !important;
+              }
+            `;
+            doc.head?.appendChild(touchStyle);
+          }
+        } else if (touchStyle) {
+          touchStyle.remove();
+        }
+      } catch {}
+    }
+
+    function updateLayout() {
+      const d = deviceMap[state.device];
+      const isLandscape = d.rotatable && state.landscape;
+      const vw = isLandscape ? d.height : d.width;
+      const vh = isLandscape ? d.width : d.height;
+
+      const padX = state.device === "pc" ? 0 : 24;
+      const padY = state.device === "pc" ? 28 : 24;
+      const outerW = vw + padX;
+      const outerH = vh + padY;
+
+      shell.dataset.device = state.device;
+      shell.style.borderRadius = `${d.radius}px`;
+      mask.style.borderRadius = state.device === "pc" ? "0 0 10px 10px" : `${Math.max(8, d.radius - 10)}px`;
+
+      iframe.style.width = `${vw}px`;
+      iframe.style.height = `${vh}px`;
+
+      let scale = 1;
+      if (state.fit) {
+        const availW = Math.max(240, stage.clientWidth - 48);
+        const availH = Math.max(240, stage.clientHeight - 48);
+        scale = Math.min(1, availW / outerW, availH / outerH);
+      }
+
+      shell.style.transform = `scale(${scale})`;
+      scaler.style.width = `${Math.round(outerW * scale)}px`;
+      scaler.style.height = `${Math.round(outerH * scale)}px`;
+      stage.classList.toggle("is-actual", !state.fit);
+
+      const pct = Math.round(scale * 100);
+      sizeReadout.textContent = `${vw} × ${vh} (${pct}%)`;
+
+      btnRotate.disabled = !d.rotatable;
+      btnRotate.classList.toggle("is-on", isLandscape);
+      btnFit.classList.toggle("is-on", state.fit);
+
+      deviceBtns.forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.deviceBtn === state.device);
+      });
+
+      syncTouchSimulation();
+    }
+
+    function syncPageUI(path) {
+      state.path = path;
+      pcUrl.textContent = `${location.host}${path}`;
+      btnOpen.href = path;
+      pageBtns.forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.pageBtn === path);
+      });
+    }
+
+    function navigate(path) {
+      syncPageUI(path);
+      iframe.src = path;
+    }
+
+    deviceBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.device = btn.dataset.deviceBtn;
+        if (!deviceMap[state.device].rotatable) state.landscape = false;
+        updateLayout();
+      });
+    });
+
+    pageBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        navigate(btn.dataset.pageBtn);
+      });
+    });
+
+    themeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyTheme(btn.dataset.themeBtn);
+      });
+    });
+
+    btnRotate.addEventListener("click", () => {
+      if (!deviceMap[state.device].rotatable) return;
+      state.landscape = !state.landscape;
+      updateLayout();
+    });
+
+    btnFit.addEventListener("click", () => {
+      state.fit = !state.fit;
+      updateLayout();
+    });
+
+    btnReload.addEventListener("click", () => {
+      const sep = state.path.includes("?") ? "&" : "?";
+      iframe.src = `${state.path}${sep}_t=${Date.now()}`;
+    });
+
+    iframe.addEventListener("load", () => {
+      try {
+        const loc = iframe.contentWindow.location;
+        const currentPath = `${loc.pathname}${loc.search}`;
+        syncPageUI(currentPath);
+      } catch {}
+      syncThemeButtons();
+      syncTouchSimulation();
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === "sceno_gallery_theme") syncThemeButtons();
+    });
+
+    window.addEventListener("resize", updateLayout);
+
+    // Support URL params like /preview/?device=ipad&path=/works/
+    const params = new URLSearchParams(location.search);
+    if (params.get("device") && deviceMap[params.get("device")]) {
+      state.device = params.get("device");
+    }
+    if (params.get("path")) {
+      navigate(params.get("path"));
+    }
+
+    syncThemeButtons();
+    updateLayout();
+  </script>
+</body>
+</html>

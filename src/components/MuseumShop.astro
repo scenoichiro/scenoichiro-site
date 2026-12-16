@@ -1,0 +1,2404 @@
+---
+interface ShopVariant {
+  id: string;
+  label: string;
+  sub?: string;
+  price: string;
+  priceNum: number;
+  event?: string;
+  soldOut: boolean;
+  url: string;
+  image: string;
+  localImage?: string;
+  qrSvg?: string;
+}
+
+interface ShopItem {
+  id: string;
+  catalogNo: string;
+  name: string;
+  price: string;
+  priceNum: number;
+  shelf: string;
+  categoryJa: string;
+  categoryEn: string;
+  event: string;
+  soldOut: boolean;
+  url: string;
+  image: string;
+  localImage?: string;
+  qrSvg?: string;
+  variantType?: "EDITION" | "VOLUME";
+  badge?: string;
+  displayScale?: number;
+  year?: string;
+  years?: string[];
+  variants?: ShopVariant[];
+}
+
+interface Props {
+  items: ShopItem[];
+}
+
+const { items } = Astro.props;
+
+const CATEGORY_ORDER = [
+  { key: "ALBUM / CD", label: "ALBUM / CD", ja: "アルバム・自主制作CD" },
+  { key: "CARTEPOSTALE", label: "CARTEPOSTALE", ja: "ポストカード音源シリーズ" },
+  { key: "ARCHIVES & COLLAB", label: "ARCHIVES", ja: "参加作品・コンピレーション" },
+  { key: "DIGITAL / BGM", label: "DIGITAL / BGM", ja: "データ版・BGMライブラリ" },
+];
+
+function getItemYears(item: ShopItem): string[] {
+  const set = new Set<string>();
+  if (Array.isArray(item.years)) item.years.forEach((y) => set.add(String(y)));
+  if (item.year) set.add(String(item.year));
+  const m = (item.event || "").match(/20\d{2}/g);
+  if (m) m.forEach((y) => set.add(y));
+  if (Array.isArray(item.variants)) {
+    item.variants.forEach((v) => {
+      const vm = (v.event || "").match(/20\d{2}/g);
+      if (vm) vm.forEach((y) => set.add(y));
+    });
+  }
+  return [...set].sort().reverse();
+}
+
+const years = [...new Set(items.flatMap((i) => getItemYears(i)))].sort().reverse();
+const yearCount = (y: string) => items.filter((i) => getItemYears(i).includes(y)).length;
+
+const categories = CATEGORY_ORDER.map((c) => {
+  const list = items
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => item.shelf === c.key);
+  return { ...c, list };
+}).filter((c) => c.list.length > 0);
+
+function smartBreakText(text: string): string {
+  if (!text) return "";
+  return String(text)
+    .replace(/(\S)\s*(?=[『「【［\[〈《（(〔｛{])/g, "$1\n")
+    .replace(/\s+(?=[『「【［\[〈《（(〔｛{])/g, "\n");
+}
+---
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Quicksand:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@400;500&display=swap"
+  rel="stylesheet"
+/>
+
+<section class="museum" id="museum-shop" data-mode="list" data-theme="ash" aria-label="Merchandise">
+  <script is:inline>
+    (function () {
+      try {
+        var t = localStorage.getItem("sceno_gallery_theme");
+        var el = document.getElementById("museum-shop");
+        if (el && (t === "cream" || t === "ash")) el.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <div class="m-toolbar">
+    <h1>Merchandise</h1>
+    <span class="m-count" id="ms-count">{items.length} items</span>
+    <label class="m-search">
+      <span class="sr-only">商品を検索</span>
+      <input id="ms-search" type="search" placeholder="Search…" autocomplete="off" />
+    </label>
+  </div>
+
+  <div class="m-body">
+    <aside class="m-filters" aria-label="絞り込み">
+      <!-- Mobile-only dropdown filter triggers (<= 760px & smartphone landscape) -->
+      <div class="m-mobile-filters">
+        <div class="m-dd" data-dd="year">
+          <button type="button" class="m-dd-trigger" id="ms-dd-year-btn" aria-expanded="false" aria-controls="ms-dd-year-menu">
+            <span class="m-dd-label" id="ms-dd-year-label">発表年でフィルタ</span>
+            <span class="m-dd-caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="m-dd-menu" id="ms-dd-year-menu" hidden>
+            <button type="button" class="m-dd-item m-year is-active" data-year="">
+              <span>すべて</span><small>{items.length}</small>
+            </button>
+            {
+              years.map((y) => (
+                <button type="button" class="m-dd-item m-year" data-year={y}>
+                  <span>{y}</span><small>{yearCount(y)}</small>
+                </button>
+              ))
+            }
+          </div>
+        </div>
+        <div class="m-dd" data-dd="cat">
+          <button type="button" class="m-dd-trigger" id="ms-dd-cat-btn" aria-expanded="false" aria-controls="ms-dd-cat-menu">
+            <span class="m-dd-label" id="ms-dd-cat-label">カテゴリでフィルタ</span>
+            <span class="m-dd-caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="m-dd-menu m-dd-menu--right" id="ms-dd-cat-menu" hidden>
+            <button type="button" class="m-dd-item m-cat is-active" data-cat="" data-cat-label="">
+              <span>すべて</span><small>{items.length}</small>
+            </button>
+            {
+              categories.map((c) => (
+                <button type="button" class="m-dd-item m-cat" data-cat={c.key} data-cat-label={c.label}>
+                  <span>{c.label}</span><small>{c.list.length}</small>
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="m-filter-group">
+        <h2>YEAR:</h2>
+        <button type="button" class="m-year is-active" data-year="">
+          ALL <small>{items.length}</small>
+        </button>
+        {
+          years.map((y) => (
+            <button type="button" class="m-year" data-year={y}>
+              <span class="m-year-num">{y}</span> <small>{yearCount(y)}</small>
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="m-filter-group">
+        <h2>CATEGORY:</h2>
+        <button type="button" class="m-cat is-active" data-cat="">
+          ALL <small>{items.length}</small>
+        </button>
+        {
+          categories.map((c) => (
+            <button type="button" class="m-cat" data-cat={c.key}>
+              {c.label} <small>{c.list.length}</small>
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="m-filter-group">
+        <h2>ONLINE SHOP:</h2>
+        <a
+          class="m-filter-ext"
+          href="https://160clx.booth.pm/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          BOOTH Official <small>↗</small>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Bottom-left fixed artist signature & portrait (fills left-column lower whitespace) -->
+    <a class="m-corner-brand" href="/" aria-label="Sceno Ichiro Home">
+      <img
+        src="/assets/portrait_header.png"
+        alt="Sceno Ichiro"
+        class="m-corner-portrait"
+      />
+      <div class="m-corner-copy">
+        <span class="m-corner-kicker">OFFICIAL ARCHIVE</span>
+        <span class="m-corner-name">Sceno Ichiro</span>
+        <span class="m-corner-sub">ichiroikos, the shop</span>
+      </div>
+    </a>
+
+    <div class="m-stage">
+      <!-- ==================== LIST VIEW ==================== -->
+      <div class="m-panel m-list" id="panel-list">
+        <div class="m-list-top">
+          <p class="m-list-note">
+            ichiroikos, the shop @BOOTH — 各アイテムからBOOTH商品ページへ移動できます
+          </p>
+          <div class="m-zoom" aria-label="表示率">
+            <button type="button" id="zoom-out" aria-label="小さく表示">−</button>
+            <input
+              id="zoom-range"
+              type="range"
+              min="160"
+              max="380"
+              step="1"
+              value="245"
+              aria-label="カードの大きさ"
+            />
+            <button type="button" id="zoom-in" aria-label="大きく表示">＋</button>
+          </div>
+        </div>
+
+        <div class="m-grid" id="ms-grid">
+          {
+            items.map((item, i) => (
+              <div
+                class:list={["m-card", { "is-soldout": item.soldOut }]}
+                data-index={i}
+                tabindex="0"
+                role="button"
+                aria-label={`${item.name} ${item.price}`}
+              >
+                <div class="m-card-thumb">
+                  <div class="m-card-slot">
+                    <div
+                      class="m-card-art"
+                      style={item.displayScale ? `--art-scale:${item.displayScale}` : undefined}
+                    >
+                      <img
+                        src={item.localImage || item.image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      {item.soldOut && <span class="m-card-sold">SOLD OUT</span>}
+                      {!item.soldOut && item.badge && (
+                        <span class="m-card-badge">{item.badge}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div class="m-card-meta">
+                  <div class="m-card-row">
+                    <span class="m-card-no">{item.catalogNo}</span>
+                    <span class="m-card-price">{item.price}</span>
+                  </div>
+                  <h3 class="m-card-title">{smartBreakText(item.name)}</h3>
+                </div>
+              </div>
+            ))
+          }
+        </div>
+        <p class="m-empty" id="list-empty" hidden>該当するアイテムはありません</p>
+      </div>
+
+      <!-- ==================== INDEX VIEW ==================== -->
+      <div class="m-panel m-index" id="panel-index" hidden>
+        <div class="m-index-head">
+          <span class="m-index-head-title">MERCHANDISE &mdash; CATALOG</span>
+          <span class="m-index-head-count" id="ms-index-count">
+            {items.length} ITEMS &mdash; BOOTH ARCHIVE
+          </span>
+        </div>
+
+        {
+          categories.map((cat) => (
+            <div class="m-index-group" data-cat-group={cat.key}>
+              <div class="m-index-group-head">
+                <h2>{cat.label}</h2>
+                <span class="m-index-group-ja">{cat.ja}</span>
+              </div>
+              <ol>
+                {cat.list.map(({ item, idx }) => (
+                  <li>
+                    <button
+                      type="button"
+                      class:list={["m-index-row", { "is-soldout": item.soldOut }]}
+                      data-index={idx}
+                    >
+                      <span class="m-index-no">{item.catalogNo}</span>
+                      <span class="m-index-main">
+                        <span class="m-index-title">{smartBreakText(item.name)}</span>
+                        <span class="m-index-sub">
+                          {[item.event, item.categoryJa].filter(Boolean).join(" / ")}
+                        </span>
+                      </span>
+                      <span class="m-index-right">
+                        <span class="m-index-price">{item.price}</span>
+                        {item.soldOut && <span class="m-index-sold">SOLD OUT</span>}
+                        {!item.soldOut && item.badge && (
+                          <span class="m-index-badge">{item.badge}</span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))
+        }
+        <p class="m-empty" id="index-empty" hidden>該当するアイテムはありません</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DETAIL VIEW (GALLERY EDITORIAL LAYOUT) ==================== -->
+  <div
+    class="m-detail"
+    id="ms-detail"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detail-title"
+  >
+    <div class="m-detail-backdrop" id="detail-backdrop"></div>
+    <div class="m-detail-card" id="detail-card">
+      <button type="button" class="m-detail-close" id="detail-close" aria-label="閉じる">×</button>
+      <div class="m-detail-thumb" id="detail-thumb"></div>
+      <div class="m-detail-text">
+        <div class="m-detail-head">
+          <p class="m-detail-pos" id="detail-pos"></p>
+          <h2 id="detail-title"></h2>
+          <div class="m-detail-rule" aria-hidden="true"></div>
+        </div>
+        <div class="m-detail-variants" id="detail-variants" hidden>
+          <span class="m-variants-label" id="detail-variants-label">EDITION</span>
+          <div class="m-variants-list" id="detail-variants-list"></div>
+        </div>
+        <div class="m-detail-cols">
+          <div class="m-detail-col-left">
+            <div class="m-detail-price-row">
+              <span class="m-detail-price" id="detail-price"></span>
+              <span class="m-detail-tax">税込</span>
+              <span class="m-detail-stock" id="detail-stock"></span>
+            </div>
+            <p class="m-detail-meta" id="detail-meta"></p>
+            <div class="m-detail-links" id="detail-links"></div>
+            <button type="button" class="m-detail-back" id="detail-back">← 一覧へ戻る</button>
+          </div>
+          <div class="m-detail-col-right">
+            <p class="m-detail-desc" id="detail-desc"></p>
+          </div>
+        </div>
+        <div class="m-detail-qr is-empty" id="detail-qr">
+          <div class="m-qr-text">
+            <span class="m-qr-service">BOOTH</span>
+            <span class="m-qr-note">商品の購入・詳細は<br />こちらから</span>
+          </div>
+          <a
+            class="m-qr-code"
+            id="detail-qr-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="QRコードでBOOTHの商品ページを開く"
+          ></a>
+        </div>
+      </div>
+      <div class="m-detail-nav" id="detail-nav">
+        <button type="button" class="m-detail-step" id="detail-prev" aria-label="前のアイテムへ">
+          <span class="m-detail-step-label">&larr;&nbsp;PREV</span>
+          <span class="m-detail-step-title" id="detail-prev-title"></span>
+        </button>
+        <button
+          type="button"
+          class="m-detail-step m-detail-step--right"
+          id="detail-next"
+          aria-label="次のアイテムへ"
+        >
+          <span class="m-detail-step-label">NEXT&nbsp;&rarr;</span>
+          <span class="m-detail-step-title" id="detail-next-title"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING DOCK ==================== -->
+  <nav class="m-dock" aria-label="表示切替">
+    <a
+      class="m-dock-booth"
+      href="https://160clx.booth.pm/"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      BOOTH SHOP ↗
+    </a>
+    <div class="m-modes" role="tablist" aria-label="表示モード">
+      <button type="button" data-mode-btn="list" class="is-active" role="tab" aria-selected="true">
+        LIST
+      </button>
+      <button type="button" data-mode-btn="index" role="tab" aria-selected="false">
+        INDEX
+      </button>
+    </div>
+  </nav>
+
+  <script
+    type="application/json"
+    id="ms-shop-data"
+    set:html={JSON.stringify(items).replace(/</g, "\\u003c")}
+  />
+</section>
+
+<style>
+  .museum {
+    --paper: #f0eee9;
+    --cream: #fff9ec;
+    --ink: #2a2620;
+    --muted: #8a8175;
+    --gold: #c9a45c;
+    --accent: #fc6532;
+    --accent-soft: rgba(252, 101, 50, 0.78);
+    --latin: "Quicksand", "Zen Kaku Gothic New", sans-serif;
+    position: relative;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    height: calc(100dvh - 78px);
+    min-height: 540px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: linear-gradient(180deg, #f4efe4, #efe7d8);
+    color: var(--ink);
+    font-family: "Zen Kaku Gothic New", sans-serif;
+    letter-spacing: 0.04em;
+  }
+  :global(.museum.reveal),
+  :global(.museum.reveal.visible),
+  :global(.museum .reveal) {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  /* ===== Top Toolbar (exact Works parity) ===== */
+  .m-toolbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 0.65rem clamp(1rem, 4vw, 3rem);
+    z-index: 36;
+  }
+  .m-toolbar h1 {
+    font-family: var(--latin);
+    font-size: 1.35rem;
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    margin: 0;
+  }
+  .m-count {
+    font-family: var(--latin);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+  }
+  .m-search {
+    margin-left: auto;
+  }
+  .m-search input {
+    font-family: var(--latin);
+    font-size: 0.85rem;
+    padding: 0.42rem 1rem;
+    width: min(220px, 42vw);
+    border: 1px solid rgba(42, 38, 32, 0.35);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    outline: none;
+  }
+  .m-search input:focus {
+    border-color: var(--ink);
+  }
+
+  /* ===== Body & Left Filters (exact Works parity) ===== */
+  .m-body {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+  .m-filters {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: calc(190px + clamp(1rem, 4vw, 3rem));
+    max-width: 88vw;
+    padding: 0.5rem 0 13.5rem clamp(1rem, 4vw, 3rem);
+    overflow-y: auto;
+    z-index: 20;
+    scrollbar-width: none;
+    pointer-events: none;
+    background: none;
+  }
+
+  /* Bottom-left fixed portrait + DIN-style artist signature */
+  .m-corner-brand {
+    position: absolute;
+    left: clamp(1rem, 4vw, 3rem);
+    bottom: 1.05rem;
+    z-index: 22;
+    width: 192px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.42rem;
+    text-decoration: none;
+    color: var(--ink);
+    pointer-events: auto;
+    transition: opacity 0.25s ease;
+  }
+  .m-corner-brand:hover {
+    opacity: 0.78;
+  }
+  .m-corner-portrait {
+    width: 96px;
+    height: auto;
+    display: block;
+    margin-left: -4px;
+    opacity: 0.88;
+    filter: brightness(0.18);
+    transition: filter 0.3s ease, opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-corner-brand:hover .m-corner-portrait {
+    transform: translateY(-2px);
+  }
+  .m-corner-copy {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding-top: 0.35rem;
+    border-top: 1px solid rgba(42, 38, 32, 0.22);
+  }
+  .m-corner-kicker {
+    font-family: "DIN Alternate", "Barlow", var(--latin), sans-serif;
+    font-size: 0.56rem;
+    font-weight: 600;
+    letter-spacing: 0.26em;
+    color: var(--muted);
+    margin-bottom: 0.14rem;
+  }
+  .m-corner-name {
+    font-family: "DIN Alternate", "Barlow", sans-serif;
+    font-size: 1.62rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    color: var(--ink);
+  }
+  .m-corner-sub {
+    font-family: "EB Garamond", serif;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+  .m-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .m-mobile-filters {
+    display: none;
+  }
+  .m-filter-group {
+    width: 190px;
+    margin-bottom: 1.9rem;
+  }
+  .m-filters button,
+  .m-filter-ext {
+    pointer-events: auto;
+  }
+  .m-filter-group h2 {
+    font-family: var(--latin);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.34em;
+    color: rgba(42, 38, 32, 0.62);
+    margin: 0 0 0.8rem;
+    padding: 0 0 0.55rem 1.05rem;
+    border-bottom: 1px solid rgba(42, 38, 32, 0.22);
+  }
+  .m-filters button,
+  .m-filter-ext {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    text-decoration: none;
+    padding: 0.22rem 0 0.22rem 1.05rem;
+    color: rgba(42, 38, 32, 0.72);
+    cursor: pointer;
+    font-family: var(--latin);
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    position: relative;
+    transition: color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      padding-left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-filters button small,
+  .m-filter-ext small {
+    font-family: var(--latin);
+    font-size: 0.64rem;
+    color: rgba(42, 38, 32, 0.5);
+    transition: color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-year-num {
+    font-family: var(--latin);
+    font-size: 1.1rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    line-height: 1.15;
+  }
+  .m-filters button::before {
+    content: "\2192";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    font-family: var(--latin);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--accent);
+    opacity: 0;
+    transform: translate(-4px, -54%);
+    transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    .m-filters button:not(.is-active):hover,
+    .m-filter-ext:hover {
+      color: var(--ink);
+      padding-left: 1.24rem;
+    }
+    .m-filters button:not(.is-active):hover small,
+    .m-filter-ext:hover small {
+      color: var(--accent-soft);
+    }
+    .m-filters button:not(.is-active):hover::before {
+      opacity: 0.45;
+      transform: translate(0, -54%);
+    }
+  }
+  .m-filters button.is-active {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .m-filters button.is-active small {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .m-filters button.is-active::before {
+    opacity: 1;
+    transform: translate(0, -54%);
+  }
+
+  /* ===== Stage & Panels ===== */
+  .m-stage {
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+  }
+  .m-panel {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.18s ease;
+  }
+  .m-panel[hidden] {
+    display: none;
+  }
+  .m-panel.is-fading {
+    opacity: 0;
+  }
+  .m-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-family: "Shippori Mincho", serif;
+  }
+  .m-empty[hidden] {
+    display: none;
+  }
+
+  .m-list,
+  .m-index {
+    overflow-y: auto;
+    padding: 0.5rem clamp(1rem, 4vw, 3rem) 6rem calc(194px + clamp(1rem, 4vw, 3rem) + 0.8rem);
+  }
+
+  /* ===== LIST View ===== */
+  .m-list-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
+  }
+  .m-list-note {
+    margin: 0;
+    font-family: "EB Garamond", "Shippori Mincho", serif;
+    font-size: 0.82rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .m-zoom {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-left: auto;
+  }
+  .m-zoom button {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(42, 38, 32, 0.4);
+    background: transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+  .m-zoom input {
+    width: 150px;
+    accent-color: var(--ink);
+  }
+
+  .m-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--card-w, 245px), 100%), 1fr));
+    gap: 2.85rem 2.4rem;
+  }
+  .m-card {
+    cursor: pointer;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-card[hidden] {
+    display: none;
+  }
+  .m-card:focus-visible {
+    outline: 2px solid rgba(42, 38, 32, 0.55);
+    outline-offset: 4px;
+  }
+  .m-card-thumb {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    background: transparent;
+  }
+  .m-card-slot {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .m-card-art {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 6px;
+    overflow: hidden;
+    background: transparent;
+    box-shadow: 0 2px 10px rgba(90, 70, 40, 0.1);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-card-art[data-orient="landscape"] {
+    width: calc(100% * var(--art-scale, 1));
+    height: auto;
+  }
+  .m-card-art[data-orient="portrait"] {
+    height: calc(100% * var(--art-scale, 1));
+    width: auto;
+  }
+  .m-card-art[data-orient="square"] {
+    width: calc(100% * var(--art-scale, 1));
+    height: calc(100% * var(--art-scale, 1));
+  }
+  .m-card-art img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-card-art[data-orient="landscape"] img {
+    width: 100%;
+    height: auto;
+  }
+  .m-card-art[data-orient="portrait"] img {
+    height: 100%;
+    width: auto;
+    max-width: none;
+  }
+  .m-card-art[data-orient="square"] img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .m-card.is-soldout .m-card-art img {
+    opacity: 0.8;
+  }
+  @media (hover: hover) {
+    .m-card:hover .m-card-art {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 32px rgba(90, 70, 40, 0.18), 0 3px 10px rgba(90, 70, 40, 0.1);
+    }
+    .m-card:hover .m-card-art img {
+      transform: scale(1.035);
+    }
+  }
+  .m-card-sold {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    background: rgba(250, 247, 239, 0.94);
+    color: #7d3a2c;
+    border: 1px solid rgba(125, 58, 44, 0.3);
+    font-family: var(--latin);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    padding: 0.2rem 0.52rem;
+    border-radius: 999px;
+  }
+  .m-card-badge {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    background: rgba(250, 247, 239, 0.92);
+    color: #2a2620;
+    border: 1px solid rgba(42, 38, 32, 0.22);
+    font-family: var(--latin);
+    font-size: 0.58rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    backdrop-filter: blur(4px);
+  }
+  .m-index-badge {
+    font-family: var(--latin);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .m-card-meta {
+    padding: 0.85rem 0.2rem 0;
+  }
+  .m-card-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .m-card-no {
+    font-family: "EB Garamond", serif;
+    font-size: 0.76rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .m-card-price {
+    font-family: "EB Garamond", serif;
+    font-size: 0.94rem;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+  }
+  .m-card-title {
+    margin: 0;
+    font-family: "Shippori Mincho", serif;
+    font-weight: 500;
+    font-size: 0.84rem;
+    line-height: 1.58;
+    color: var(--ink);
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ===== INDEX View (exact Works chronology parity) ===== */
+  .m-index-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    border-bottom: 1px solid rgba(42, 38, 32, 0.55);
+    padding: 0.4rem 0.2rem 0.75rem;
+    margin-bottom: 2.6rem;
+  }
+  .m-index-head-title {
+    font-family: var(--latin);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.42em;
+    color: var(--ink);
+  }
+  .m-index-head-count {
+    font-family: var(--latin);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .m-index-group {
+    display: grid;
+    grid-template-columns: 11.5rem 1fr;
+    gap: 0 2.2rem;
+    margin-bottom: 3.4rem;
+  }
+  .m-index-group[hidden] {
+    display: none;
+  }
+  .m-index-group-head {
+    position: sticky;
+    top: 0.85rem;
+    align-self: start;
+    padding-top: 0.55rem;
+  }
+  .m-index-group-head h2 {
+    font-family: var(--latin);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1.3;
+    margin: 0 0 0.28rem;
+  }
+  .m-index-group-ja {
+    display: block;
+    font-family: "Shippori Mincho", serif;
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .m-index-group ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .m-index-row {
+    display: grid;
+    grid-template-columns: 3.6rem 1fr auto;
+    gap: 0 1.2rem;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    border-top: 1px solid rgba(42, 38, 32, 0.16);
+    padding: 1.05rem 0.3rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+    align-items: baseline;
+    transition: background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-index-group li:first-child .m-index-row {
+    border-top-color: rgba(42, 38, 32, 0.28);
+  }
+  .m-index-row.is-first-visible {
+    border-top-color: transparent;
+  }
+  .m-index-row[hidden] {
+    display: none;
+  }
+  @media (hover: hover) {
+    .m-index-row:hover {
+      background: rgba(255, 249, 236, 0.78);
+    }
+    .m-index-row:hover .m-index-no,
+    .m-index-row:hover .m-index-main {
+      transform: translateX(5px);
+    }
+  }
+  .m-index-no {
+    font-family: var(--latin);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-index-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    min-width: 0;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-index-title {
+    font-family: "Shippori Mincho", serif;
+    font-size: 1.02rem;
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+  .m-index-sub {
+    font-family: "EB Garamond", "Shippori Mincho", serif;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .m-index-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.2rem;
+    white-space: nowrap;
+  }
+  .m-index-price {
+    font-family: "EB Garamond", serif;
+    font-size: 1.02rem;
+    color: var(--ink);
+  }
+  .m-index-sold {
+    font-family: var(--latin);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: #8f4030;
+  }
+
+  /* ===== Detail Modal (GALLERY editorial layout parity) ===== */
+  .m-detail {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4.3rem clamp(1rem, 4vw, 3rem) 5.4rem;
+  }
+  .m-detail[hidden] {
+    display: none;
+  }
+  .m-detail-backdrop {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    filter: blur(52px) saturate(0.75);
+    transform: scale(1.2);
+    opacity: 0.36;
+  }
+  .m-detail::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(240, 238, 233, 0.92);
+    z-index: 1;
+  }
+  .m-detail-card {
+    position: relative;
+    z-index: 2;
+    box-sizing: border-box;
+    width: min(1160px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 0.95fr 1.15fr;
+    gap: clamp(1.4rem, 3vw, 2.4rem) clamp(1.8rem, 3.5vw, 3.2rem);
+    align-items: stretch;
+    background: rgba(250, 247, 239, 0.97);
+    border-radius: 14px;
+    padding: clamp(1.5rem, 3vw, 2.6rem);
+    box-shadow: 0 18px 50px rgba(70, 55, 30, 0.18);
+  }
+  .m-detail-close {
+    position: absolute;
+    top: 0.75rem;
+    right: 1rem;
+    border: none;
+    background: none;
+    font-size: 1.55rem;
+    cursor: pointer;
+    color: var(--ink);
+    z-index: 3;
+  }
+  .m-detail-thumb {
+    width: min(100%, 420px);
+    max-height: 400px;
+    background: transparent;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    align-self: center;
+    justify-self: center;
+  }
+  .m-detail-thumb :global(img) {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 400px;
+    object-fit: contain;
+    display: block;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  }
+  .m-detail-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding-top: 0.35rem;
+  }
+  .m-detail-head {
+    flex: 0 0 auto;
+  }
+  .m-detail-pos {
+    font-family: "EB Garamond", serif;
+    font-size: 0.86rem;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    margin: 0;
+  }
+  .m-detail-text h2 {
+    font-family: "Shippori Mincho", serif;
+    font-weight: 500;
+    font-size: clamp(1.32rem, 2.1vw, 1.75rem);
+    line-height: 1.52;
+    margin: 0.5rem 0 0;
+    white-space: pre-line;
+  }
+  .m-detail-rule {
+    border-top: 1px dotted rgba(42, 38, 32, 0.32);
+    margin: 1.1rem 0 1.2rem;
+  }
+  /* Variant / Edition / Volume selector inside detail modal */
+  .m-detail-variants {
+    margin: -0.25rem 0 1.25rem;
+  }
+  .m-detail-variants[hidden] {
+    display: none;
+  }
+  .m-variants-label {
+    display: block;
+    font-family: var(--latin);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    color: var(--muted);
+    margin-bottom: 0.55rem;
+  }
+  .m-variants-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .m-variants-list :global(.m-var-btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.52rem;
+    background: transparent;
+    border: 1px solid rgba(42, 38, 32, 0.26);
+    border-radius: 8px;
+    padding: 0.36rem 0.72rem;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: inherit;
+    text-align: left;
+    transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+  }
+  .m-variants-list :global(.m-var-btn:hover) {
+    border-color: var(--ink);
+    transform: translateY(-1px);
+  }
+  .m-variants-list :global(.m-var-btn.is-active) {
+    background: var(--ink);
+    color: var(--cream);
+    border-color: var(--ink);
+  }
+  .m-variants-list :global(.m-var-thumb) {
+    width: 30px;
+    height: 30px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: #fff;
+    flex: 0 0 auto;
+  }
+  .m-variants-list :global(.m-var-info) {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.28;
+  }
+  .m-variants-list :global(.m-var-name) {
+    font-family: "Shippori Mincho", "EB Garamond", serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+  .m-variants-list :global(.m-var-sub) {
+    font-family: "EB Garamond", var(--latin);
+    font-size: 0.68rem;
+    opacity: 0.72;
+  }
+  .m-variants-list :global(.m-var-btn.is-soldout .m-var-sub) {
+    color: #9e4332;
+    opacity: 0.95;
+  }
+  .m-variants-list :global(.m-var-btn.is-active.is-soldout .m-var-sub) {
+    color: #f3b8a6;
+  }
+  .m-detail-cols {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.15fr);
+    gap: 1.2rem clamp(1.4rem, 2.5vw, 2.2rem);
+    align-items: start;
+  }
+  .m-detail-col-left {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .m-detail-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+  }
+  .m-detail-price {
+    font-family: "EB Garamond", serif;
+    font-size: 1.7rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .m-detail-tax {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .m-detail-stock {
+    font-family: var(--latin);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    padding: 0.16rem 0.58rem;
+    border-radius: 999px;
+    border: 1px solid rgba(42, 38, 32, 0.28);
+    color: var(--muted);
+  }
+  .m-detail-stock.is-soldout {
+    color: #9e4332;
+    border-color: rgba(158, 67, 50, 0.45);
+  }
+  .m-detail-meta {
+    font-family: "EB Garamond", "Shippori Mincho", serif;
+    font-size: 0.86rem;
+    line-height: 1.85;
+    color: var(--muted);
+    margin: 0 0 1.2rem;
+    white-space: pre-line;
+  }
+  .m-detail-desc {
+    font-size: 0.86rem;
+    line-height: 2;
+    letter-spacing: 0.04em;
+    margin: 0;
+    white-space: pre-line;
+    color: var(--ink);
+  }
+  .m-detail-links {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0 0 1.15rem;
+    flex-wrap: wrap;
+  }
+  .m-detail-links :global(a) {
+    font-family: var(--latin);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--cream);
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    padding: 0.5rem 1.25rem;
+    text-decoration: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .m-detail-links :global(a:hover) {
+    opacity: 0.84;
+    transform: translateY(-1px);
+  }
+  .m-detail-back {
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--ink);
+    padding: 0.2rem 0;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.84rem;
+    color: var(--ink);
+    align-self: flex-start;
+  }
+
+  /* Fixed-height bottom-right QR block (exact GALLERY parity) */
+  .m-detail-qr {
+    flex: 0 0 auto;
+    height: 84px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 0.85rem;
+    margin-top: auto;
+    padding-top: 0.8rem;
+  }
+  .m-detail-qr.is-empty {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .m-qr-text {
+    text-align: right;
+    line-height: 1.55;
+  }
+  .m-qr-service {
+    display: block;
+    font-family: "EB Garamond", "Quicksand", serif;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.12rem;
+  }
+  .m-qr-note {
+    display: block;
+    font-size: 0.7rem;
+    opacity: 0.76;
+    letter-spacing: 0.04em;
+  }
+  .m-qr-code {
+    display: block;
+    width: 76px;
+    height: 76px;
+    background: transparent;
+    color: #24211c;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .m-qr-code:hover {
+    transform: translateY(-2px);
+    opacity: 0.82;
+  }
+  .m-qr-code :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .m-detail-nav {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2rem;
+    border-top: 1px solid rgba(42, 38, 32, 0.16);
+    padding-top: 1rem;
+  }
+  .m-detail-step {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--ink);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    max-width: min(44%, 26rem);
+    min-width: 0;
+    font-family: var(--latin);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    padding: 0.3rem 0.2rem;
+  }
+  .m-detail-step--right {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .m-detail-step:hover {
+    color: var(--accent);
+  }
+  .m-detail-step-title {
+    font-family: "Shippori Mincho", serif;
+    font-size: 0.84rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 1.55;
+    color: var(--muted);
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .m-detail-step:hover .m-detail-step-title {
+    color: var(--ink);
+  }
+
+  /* ===== Bottom Floating Dock (exact Works parity) ===== */
+  .m-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.7rem;
+    padding: 0.7rem clamp(1rem, 4vw, 3rem);
+    pointer-events: none;
+  }
+  .m-dock > * {
+    pointer-events: auto;
+  }
+  .m-dock-booth {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    font-family: var(--latin);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: var(--ink);
+    text-decoration: none;
+    border: 1px solid rgba(42, 38, 32, 0.35);
+    border-radius: 999px;
+    padding: 0.56rem 1.05rem;
+    background: rgba(255, 249, 236, 0.84);
+    transition: background 0.2s, color 0.2s;
+  }
+  .m-dock-booth:hover {
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .m-modes {
+    display: flex;
+    border: 1px solid rgba(42, 38, 32, 0.35);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+    background: rgba(255, 249, 236, 0.84);
+  }
+  .m-modes button {
+    font-family: var(--latin);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    padding: 0.5rem 1.05rem;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .m-modes button.is-active {
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .m-wall-toggle {
+    display: flex;
+    align-items: center;
+    border: 1px solid rgba(42, 38, 32, 0.35);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+    background: rgba(255, 249, 236, 0.84);
+  }
+  .m-wall-toggle button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    font-family: var(--latin);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    padding: 0.44rem 0.78rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .m-wall-toggle button.is-active {
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .m-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid rgba(42, 38, 32, 0.35);
+    flex: 0 0 auto;
+  }
+  .m-swatch--cream {
+    background: #f5e7cc;
+  }
+  .m-swatch--ash {
+    background: #7d7e7b;
+  }
+  .m-wall-toggle button.is-active .m-swatch {
+    border-color: rgba(255, 249, 236, 0.6);
+  }
+
+  /* ===== ASH Theme (harmonized with GALLERY ASH tone) ===== */
+  .museum[data-theme="ash"] {
+    --ink: #f3efe6;
+    --muted: rgba(243, 239, 230, 0.66);
+    --accent: #dbe863;
+    --accent-soft: rgba(219, 232, 99, 0.85);
+    background: linear-gradient(180deg, #4b4d4a, #414340);
+    color: var(--ink);
+  }
+  .museum[data-theme="ash"] .m-search input {
+    border-color: rgba(243, 239, 230, 0.34);
+    color: var(--ink);
+  }
+  .museum[data-theme="ash"] .m-search input::placeholder {
+    color: rgba(243, 239, 230, 0.5);
+  }
+  .museum[data-theme="ash"] .m-filters {
+    background: none;
+  }
+  .museum[data-theme="ash"] .m-corner-portrait {
+    filter: invert(1) sepia(0.08) brightness(0.95);
+    opacity: 0.9;
+  }
+  .museum[data-theme="ash"] .m-corner-copy {
+    border-top-color: rgba(243, 239, 230, 0.24);
+  }
+  .museum[data-theme="ash"] .m-filter-group h2 {
+    color: rgba(243, 239, 230, 0.68);
+    border-bottom-color: rgba(243, 239, 230, 0.24);
+  }
+  .museum[data-theme="ash"] .m-filters button,
+  .museum[data-theme="ash"] .m-filter-ext {
+    color: rgba(243, 239, 230, 0.8);
+  }
+  .museum[data-theme="ash"] .m-filters button small,
+  .museum[data-theme="ash"] .m-filter-ext small {
+    color: rgba(243, 239, 230, 0.54);
+  }
+  .museum[data-theme="ash"] .m-filters button.is-active,
+  .museum[data-theme="ash"] .m-filters button:hover,
+  .museum[data-theme="ash"] .m-filter-ext:hover {
+    color: #fff9ec;
+  }
+  .museum[data-theme="ash"] .m-filters button::before,
+  .museum[data-theme="ash"] .m-filters button.is-active::before {
+    color: #dbe863;
+  }
+  .museum[data-theme="ash"] .m-filters button.is-active small {
+    color: #dbe863;
+  }
+  .museum[data-theme="ash"] .m-filters button:not(.is-active):hover small,
+  .museum[data-theme="ash"] .m-filter-ext:hover small {
+    color: rgba(219, 232, 99, 0.85);
+  }
+  .museum[data-theme="ash"] .m-zoom button {
+    border-color: rgba(243, 239, 230, 0.38);
+    color: var(--ink);
+  }
+  .museum[data-theme="ash"] .m-zoom input {
+    accent-color: #f3efe6;
+  }
+  .museum[data-theme="ash"] .m-card-art {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  }
+  @media (hover: hover) {
+    .museum[data-theme="ash"] .m-card:hover .m-card-art {
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42), 0 4px 12px rgba(0, 0, 0, 0.24);
+    }
+    .museum[data-theme="ash"] .m-index-row:hover {
+      background: rgba(255, 249, 236, 0.08);
+    }
+  }
+  .museum[data-theme="ash"] .m-index-head {
+    border-bottom-color: rgba(243, 239, 230, 0.42);
+  }
+  .museum[data-theme="ash"] .m-index-row {
+    border-top-color: rgba(243, 239, 230, 0.16);
+  }
+  .museum[data-theme="ash"] .m-index-group li:first-child .m-index-row {
+    border-top-color: rgba(243, 239, 230, 0.26);
+  }
+  .museum[data-theme="ash"] .m-index-no {
+    color: #dbe863;
+  }
+  .museum[data-theme="ash"] .m-index-sold {
+    color: #e69e8a;
+  }
+  .museum[data-theme="ash"] .m-detail::before {
+    background: rgba(34, 36, 35, 0.88);
+  }
+  .museum[data-theme="ash"] .m-detail-card {
+    background: rgba(44, 46, 45, 0.96);
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.42);
+    color: #f3efe6;
+  }
+  .museum[data-theme="ash"] .m-detail-rule {
+    border-top-color: rgba(243, 239, 230, 0.28);
+  }
+  .museum[data-theme="ash"] .m-variants-list :global(.m-var-btn) {
+    border-color: rgba(243, 239, 230, 0.28);
+    color: #f3efe6;
+  }
+  .museum[data-theme="ash"] .m-variants-list :global(.m-var-btn:hover) {
+    border-color: #f3efe6;
+  }
+  .museum[data-theme="ash"] .m-variants-list :global(.m-var-btn.is-active) {
+    background: #f3efe6;
+    color: #242625;
+    border-color: #f3efe6;
+  }
+  .museum[data-theme="ash"] .m-variants-list :global(.m-var-btn.is-soldout .m-var-sub) {
+    color: #e69e8a;
+  }
+  .museum[data-theme="ash"] .m-variants-list :global(.m-var-btn.is-active.is-soldout .m-var-sub) {
+    color: #8f3c2d;
+  }
+  .museum[data-theme="ash"] .m-detail-stock {
+    border-color: rgba(243, 239, 230, 0.32);
+    color: rgba(243, 239, 230, 0.78);
+  }
+  .museum[data-theme="ash"] .m-detail-stock.is-soldout {
+    color: #e69e8a;
+    border-color: rgba(230, 158, 138, 0.45);
+  }
+  .museum[data-theme="ash"] .m-detail-links :global(a) {
+    background: #f3efe6;
+    color: #242625;
+    border-color: #f3efe6;
+  }
+  .museum[data-theme="ash"] .m-detail-back {
+    border-bottom-color: rgba(243, 239, 230, 0.65);
+  }
+  .museum[data-theme="ash"] .m-qr-code {
+    color: #f3efe6;
+  }
+  .museum[data-theme="ash"] .m-detail-nav {
+    border-top-color: rgba(243, 239, 230, 0.16);
+  }
+  .museum[data-theme="ash"] .m-dock-booth,
+  .museum[data-theme="ash"] .m-modes,
+  .museum[data-theme="ash"] .m-wall-toggle {
+    background: rgba(38, 40, 39, 0.86);
+    border-color: rgba(243, 239, 230, 0.26);
+    color: #f3efe6;
+  }
+  .museum[data-theme="ash"] .m-modes button,
+  .museum[data-theme="ash"] .m-wall-toggle button {
+    color: rgba(243, 239, 230, 0.82);
+  }
+  .museum[data-theme="ash"] .m-modes button.is-active,
+  .museum[data-theme="ash"] .m-wall-toggle button.is-active {
+    background: #f3efe6;
+    color: #242625;
+  }
+  .museum[data-theme="ash"] .m-dock-booth:hover {
+    background: #f3efe6;
+    color: #242625;
+  }
+  @media (max-width: 760px) {
+    .museum[data-theme="ash"] .m-index-group-head {
+      background: linear-gradient(180deg, rgba(72, 74, 71, 0.97) 60%, rgba(72, 74, 71, 0));
+    }
+  }
+
+  @media (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
+    .m-corner-brand {
+      display: none;
+    }
+    .museum {
+      height: calc(100dvh - 68px);
+      min-height: 0;
+    }
+    .m-count {
+      display: none;
+    }
+    .m-body {
+      display: flex;
+      flex-direction: column;
+    }
+    .m-filters {
+      position: relative;
+      left: auto;
+      top: auto;
+      bottom: auto;
+      width: 100%;
+      max-width: none;
+      box-sizing: border-box;
+      flex: 0 0 auto;
+      background: transparent;
+      display: flex;
+      overflow: visible;
+      padding: 0.25rem 1rem 0.65rem;
+      pointer-events: auto;
+      z-index: 26;
+    }
+    .m-filter-group {
+      display: none;
+    }
+    .m-mobile-filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+      width: 100%;
+      max-width: 440px;
+    }
+    .m-dd {
+      position: relative;
+      min-width: 0;
+    }
+    .m-filters .m-dd-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      padding: 0.48rem 0.78rem;
+      border-radius: 999px;
+      box-sizing: border-box;
+      border: 1px solid rgba(42, 38, 32, 0.28);
+      background: rgba(255, 249, 236, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      font-family: "Zen Kaku Gothic New", var(--latin), sans-serif;
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .m-filters .m-dd-trigger::before,
+    .m-filters .m-dd-item::before {
+      display: none !important;
+      content: none !important;
+    }
+    .m-filters .m-dd-trigger.has-value {
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .m-dd-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.36rem;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .m-dd-caret {
+      flex: 0 0 auto;
+      font-size: 0.72rem;
+      opacity: 0.62;
+      transition: transform 0.22s ease;
+    }
+    .m-dd-trigger[aria-expanded="true"] .m-dd-caret {
+      transform: rotate(180deg);
+    }
+    .m-dd-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 100%;
+      width: max-content;
+      max-width: min(240px, 82vw);
+      max-height: min(320px, 54dvh);
+      overflow-y: auto;
+      z-index: 50;
+      padding: 0.38rem;
+      border-radius: 14px;
+      box-sizing: border-box;
+      background: rgba(250, 246, 238, 0.97);
+      border: 1px solid rgba(42, 38, 32, 0.16);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 14px 36px rgba(24, 20, 14, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .m-dd-menu--right {
+      left: auto;
+      right: 0;
+    }
+    .m-dd-menu[hidden] {
+      display: none;
+    }
+    .m-filters .m-dd-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.52rem 0.7rem;
+      border-radius: 9px;
+      box-sizing: border-box;
+      font-size: 0.8rem;
+      color: rgba(42, 38, 32, 0.84);
+      white-space: nowrap;
+    }
+    .m-filters .m-dd-item small {
+      margin-left: auto;
+      font-size: 0.66rem;
+      opacity: 0.65;
+    }
+    .m-filters .m-dd-item.is-active {
+      background: rgba(42, 38, 32, 0.08);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .m-filters .m-dd-item.is-active small {
+      color: var(--accent);
+      opacity: 1;
+    }
+    .museum[data-theme="ash"] .m-filters .m-dd-trigger {
+      background: rgba(38, 40, 39, 0.84);
+      border-color: rgba(243, 239, 230, 0.3);
+      color: #f3efe6;
+    }
+    .museum[data-theme="ash"] .m-filters .m-dd-trigger.has-value {
+      border-color: #dbe863;
+      color: #dbe863;
+    }
+    .museum[data-theme="ash"] .m-dd-menu {
+      background: rgba(40, 42, 41, 0.97);
+      border-color: rgba(243, 239, 230, 0.18);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.46);
+    }
+    .museum[data-theme="ash"] .m-filters .m-dd-item {
+      color: rgba(243, 239, 230, 0.86);
+    }
+    .museum[data-theme="ash"] .m-filters .m-dd-item.is-active {
+      background: rgba(243, 239, 230, 0.12);
+      color: #dbe863;
+    }
+    .m-stage {
+      position: relative;
+      inset: auto;
+      flex: 1;
+      min-height: 0;
+    }
+    .m-list,
+    .m-index {
+      padding: 0.5rem 1rem 6rem;
+    }
+    .m-zoom {
+      display: none;
+    }
+    .m-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.85rem 1.25rem;
+    }
+    .m-index-group {
+      display: block;
+      margin-bottom: 2.4rem;
+    }
+    .m-index-group-head {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 0.35rem 0 0.55rem;
+      background: linear-gradient(180deg, rgba(244, 239, 228, 0.97) 60%, rgba(244, 239, 228, 0));
+    }
+    .m-index-row {
+      grid-template-columns: 3.1rem 1fr auto;
+      gap: 0 0.75rem;
+      padding: 0.9rem 0.15rem;
+    }
+    .m-detail {
+      padding: 4.2rem 0.8rem 5.2rem;
+      align-items: start;
+    }
+    .m-detail-card {
+      grid-template-columns: 1fr;
+      gap: 1.2rem;
+    }
+    .m-detail-thumb {
+      width: min(82%, 260px);
+      max-height: 240px;
+    }
+    .m-detail-thumb :global(img) {
+      max-height: 240px;
+    }
+    .m-detail-cols {
+      grid-template-columns: 1fr;
+    }
+    .m-detail-qr {
+      display: none;
+    }
+    .m-search input {
+      width: min(170px, 38vw);
+      box-sizing: border-box;
+    }
+    .m-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      height: 42px;
+      box-sizing: border-box;
+      gap: 0.5rem;
+      padding: 0 14px 0 66px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .m-dock-booth {
+      height: 42px;
+      box-sizing: border-box;
+      padding: 0 0.92rem;
+      line-height: 1;
+    }
+    .m-modes {
+      flex: 0 0 auto;
+      height: 42px;
+      box-sizing: border-box;
+      align-items: center;
+      padding: 3px;
+    }
+    .m-modes button {
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 0.78rem;
+      line-height: 1;
+    }
+  }
+</style>
+
+<script>
+  const root = document.getElementById("museum-shop");
+  const items = JSON.parse(document.getElementById("ms-shop-data").textContent);
+  const $ = (s) => root.querySelector(s);
+  const $$ = (s) => [...root.querySelectorAll(s)];
+
+  function smartBreakText(text) {
+    if (!text) return "";
+    return String(text)
+      .replace(/(\S)\s*(?=[『「【［\[〈《（(〔｛{])/g, "$1\n")
+      .replace(/\s+(?=[『「【［\[〈《（(〔｛{])/g, "\n");
+  }
+
+  const state = {
+    mode: "list",
+    theme: (() => {
+      try {
+        const s = localStorage.getItem("sceno_gallery_theme");
+        return s === "cream" || s === "ash" ? s : "ash";
+      } catch {
+        return "ash";
+      }
+    })(),
+    cat: "",
+    year: "",
+    query: "",
+    filtered: items.map((_, i) => i),
+    detailPos: null,
+    variantIdx: 0,
+  };
+
+  function setTheme(theme, fromGlobal = false) {
+    state.theme = theme;
+    root.dataset.theme = theme;
+    document.documentElement.dataset.siteTheme = theme;
+    document.documentElement.classList.toggle("is-ash-route", theme === "ash");
+    try {
+      localStorage.setItem("sceno_gallery_theme", theme);
+    } catch {}
+    $$("[data-theme-btn]").forEach((b) => {
+      const on = b.dataset.themeBtn === theme;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    if (!fromGlobal && typeof window.setSiteTheme === "function") {
+      window.setSiteTheme(theme);
+    }
+  }
+  $$("[data-theme-btn]").forEach((b) =>
+    b.addEventListener("click", () => setTheme(b.dataset.themeBtn))
+  );
+  window.addEventListener("sceno-theme-change", (e) => {
+    if (e.detail) setTheme(e.detail, true);
+  });
+
+  function getItemYearsClient(it) {
+    const set = new Set();
+    if (Array.isArray(it.years)) it.years.forEach((y) => set.add(String(y)));
+    if (it.year) set.add(String(it.year));
+    const m = (it.event || "").match(/20\d{2}/g);
+    if (m) m.forEach((y) => set.add(y));
+    if (Array.isArray(it.variants)) {
+      it.variants.forEach((v) => {
+        const vm = (v.event || "").match(/20\d{2}/g);
+        if (vm) vm.forEach((y) => set.add(y));
+      });
+    }
+    return [...set];
+  }
+
+  function computeFiltered() {
+    const q = state.query.trim().toLowerCase();
+    state.filtered = items
+      .map((_, i) => i)
+      .filter((i) => {
+        const it = items[i];
+        if (state.cat && it.shelf !== state.cat) return false;
+        if (state.year && !getItemYearsClient(it).includes(state.year)) return false;
+        const variantSearch = it.variants
+          ? it.variants.map((v) => `${v.label} ${v.sub || ""} ${v.event || ""}`).join(" ")
+          : "";
+        if (
+          q &&
+          !(it.name + " " + it.shelf + " " + it.event + " " + it.categoryJa + " " + variantSearch)
+            .toLowerCase()
+            .includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      });
+    $("#ms-count").textContent =
+      state.filtered.length === items.length
+        ? `${items.length} items`
+        : `${state.filtered.length} / ${items.length} items`;
+    $("#ms-index-count").textContent = `${state.filtered.length} ITEMS — BOOTH ARCHIVE`;
+  }
+
+  let fadeToken = 0;
+  function applyFilter() {
+    const curItem = state.detailPos !== null ? state.filtered[state.detailPos] : null;
+    computeFiltered();
+    if (curItem !== null) {
+      const pos = state.filtered.indexOf(curItem);
+      if (pos === -1) closeDetail();
+      else {
+        state.detailPos = pos;
+        renderDetail();
+      }
+    }
+    const token = ++fadeToken;
+    const panels = [$("#panel-list"), $("#panel-index")];
+    panels.forEach((p) => p.classList.add("is-fading"));
+    setTimeout(() => {
+      if (token !== fadeToken) return;
+      syncLists();
+      panels.forEach((p) => p.classList.remove("is-fading"));
+    }, 150);
+  }
+
+  function syncLists() {
+    const set = new Set(state.filtered);
+    $$(".m-card").forEach((c) => (c.hidden = !set.has(+c.dataset.index)));
+    $$(".m-index-row").forEach((r) => (r.hidden = !set.has(+r.dataset.index)));
+
+    let firstVisibleGroup = true;
+    $$(".m-index-group").forEach((g) => {
+      const rows = [...g.querySelectorAll(".m-index-row")];
+      const any = rows.some((r) => !r.hidden);
+      g.hidden = !any;
+      let first = true;
+      rows.forEach((r) => {
+        r.classList.toggle("is-first-visible", firstVisibleGroup && first && !r.hidden);
+        if (!r.hidden) first = false;
+      });
+      if (any) firstVisibleGroup = false;
+    });
+
+    $("#list-empty").hidden = state.filtered.length > 0;
+    $("#index-empty").hidden = state.filtered.length > 0;
+  }
+
+  // Mobile dropdown filter controls
+  const ddYearBtn = $("#ms-dd-year-btn");
+  const ddYearMenu = $("#ms-dd-year-menu");
+  const ddYearLabel = $("#ms-dd-year-label");
+  const ddCatBtn = $("#ms-dd-cat-btn");
+  const ddCatMenu = $("#ms-dd-cat-menu");
+  const ddCatLabel = $("#ms-dd-cat-label");
+
+  function closeShopDropdowns() {
+    if (ddYearMenu) ddYearMenu.hidden = true;
+    if (ddCatMenu) ddCatMenu.hidden = true;
+    ddYearBtn?.setAttribute("aria-expanded", "false");
+    ddCatBtn?.setAttribute("aria-expanded", "false");
+  }
+  function toggleShopDropdown(which) {
+    const isYear = which === "year";
+    const menu = isYear ? ddYearMenu : ddCatMenu;
+    const btn = isYear ? ddYearBtn : ddCatBtn;
+    const wasOpen = menu && !menu.hidden;
+    closeShopDropdowns();
+    if (menu && !wasOpen) {
+      menu.hidden = false;
+      btn?.setAttribute("aria-expanded", "true");
+    }
+  }
+  ddYearBtn?.addEventListener("click", (e) => { e.stopPropagation(); toggleShopDropdown("year"); });
+  ddCatBtn?.addEventListener("click", (e) => { e.stopPropagation(); toggleShopDropdown("cat"); });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".m-dd")) closeShopDropdowns();
+  });
+
+  // Filter bindings (synced across desktop sidebar and mobile dropdowns)
+  function selectYear(year) {
+    state.year = year;
+    $$(".m-year").forEach((x) => x.classList.toggle("is-active", x.dataset.year === year));
+    if (ddYearLabel) ddYearLabel.textContent = year ? `発表年：${year}` : "発表年でフィルタ";
+    ddYearBtn?.classList.toggle("has-value", Boolean(year));
+    closeShopDropdowns();
+    applyFilter();
+  }
+  function selectCat(cat) {
+    state.cat = cat;
+    $$(".m-cat").forEach((x) => x.classList.toggle("is-active", x.dataset.cat === cat));
+    const activeDd = root.querySelector(`.m-dd-item.m-cat[data-cat="${CSS.escape(cat)}"]`);
+    const label = activeDd?.dataset.catLabel || "";
+    if (ddCatLabel) ddCatLabel.textContent = cat ? label || cat : "カテゴリでフィルタ";
+    ddCatBtn?.classList.toggle("has-value", Boolean(cat));
+    closeShopDropdowns();
+    applyFilter();
+  }
+  $$(".m-year").forEach((b) =>
+    b.addEventListener("click", () => selectYear(b.dataset.year))
+  );
+  $$(".m-cat").forEach((b) =>
+    b.addEventListener("click", () => selectCat(b.dataset.cat))
+  );
+  $("#ms-search").addEventListener("input", (e) => {
+    state.query = e.target.value;
+    applyFilter();
+  });
+
+  // Mode switcher (LIST / INDEX)
+  function setMode(mode) {
+    state.mode = mode;
+    root.dataset.mode = mode;
+    $$("[data-mode-btn]").forEach((b) => {
+      const on = b.dataset.modeBtn === mode;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    $("#panel-list").hidden = mode !== "list";
+    $("#panel-index").hidden = mode !== "index";
+  }
+  $$("[data-mode-btn]").forEach((b) =>
+    b.addEventListener("click", () => setMode(b.dataset.modeBtn))
+  );
+
+  // Zoom slider for LIST
+  const grid = $("#ms-grid");
+  const zoomRange = $("#zoom-range");
+  function setZoom(v) {
+    const val = Math.max(160, Math.min(380, Number(v)));
+    zoomRange.value = String(val);
+    grid.style.setProperty("--card-w", `${val}px`);
+  }
+  zoomRange.addEventListener("input", (e) => setZoom(e.target.value));
+  $("#zoom-out").addEventListener("click", () => setZoom(+zoomRange.value - 35));
+  $("#zoom-in").addEventListener("click", () => setZoom(+zoomRange.value + 35));
+
+  // Detail modal
+  const detailEl = $("#ms-detail");
+  const detailBackdrop = $("#detail-backdrop");
+  const detailThumb = $("#detail-thumb");
+  const detailPos = $("#detail-pos");
+  const detailTitle = $("#detail-title");
+  const detailPrice = $("#detail-price");
+  const detailStock = $("#detail-stock");
+  const detailMeta = $("#detail-meta");
+  const detailDesc = $("#detail-desc");
+  const detailLinks = $("#detail-links");
+  const detailQr = $("#detail-qr");
+  const detailQrLink = $("#detail-qr-link");
+  const detailPrev = $("#detail-prev");
+  const detailNext = $("#detail-next");
+  const detailPrevTitle = $("#detail-prev-title");
+  const detailNextTitle = $("#detail-next-title");
+  const detailVariants = $("#detail-variants");
+  const detailVariantsLabel = $("#detail-variants-label");
+  const detailVariantsList = $("#detail-variants-list");
+
+  function renderDetail() {
+    if (state.detailPos === null) return;
+    const itemIdx = state.filtered[state.detailPos];
+    const it = items[itemIdx];
+    if (!it) return;
+
+    const hasVars = Array.isArray(it.variants) && it.variants.length > 0;
+    const vIdx = hasVars ? Math.max(0, Math.min(state.variantIdx, it.variants.length - 1)) : 0;
+    const active = hasVars ? it.variants[vIdx] : it;
+
+    const imgSrc = active.localImage || active.image || it.localImage || it.image || "";
+    detailBackdrop.style.backgroundImage = imgSrc ? `url("${imgSrc}")` : "none";
+    detailThumb.innerHTML = imgSrc ? `<img src="${imgSrc}" alt="" />` : "";
+
+    const posSuffix = hasVars ? `  ·  ${active.label}` : "";
+    detailPos.textContent = `${it.catalogNo}  ·  ${it.shelf}${posSuffix}`;
+    detailTitle.textContent =
+      it.variantType === "VOLUME"
+        ? smartBreakText(`${it.name} ${active.label}`)
+        : smartBreakText(it.name);
+
+    detailPrice.textContent = active.price || it.price;
+    const isSold = Boolean(active.soldOut);
+    detailStock.textContent = isSold ? "SOLD OUT" : "IN STOCK";
+    detailStock.classList.toggle("is-soldout", isSold);
+
+    // Render variant switcher (Edition or Volume)
+    if (hasVars) {
+      detailVariants.hidden = false;
+      detailVariantsLabel.textContent =
+        it.variantType === "VOLUME" ? "VOLUME SELECT:" : "FORMAT / EDITION:";
+      detailVariantsList.innerHTML = "";
+      it.variants.forEach((v, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "m-var-btn" + (idx === vIdx ? " is-active" : "") + (v.soldOut ? " is-soldout" : "");
+        const showThumb = it.variantType === "VOLUME";
+        const subText = v.soldOut
+          ? `${v.price} · SOLD OUT`
+          : it.variantType === "VOLUME"
+            ? v.price
+            : v.sub || v.price;
+        btn.innerHTML =
+          (showThumb ? `<img class="m-var-thumb" src="${v.localImage || v.image}" alt="" />` : "") +
+          `<span class="m-var-info"><span class="m-var-name">${v.label}</span><span class="m-var-sub">${subText}</span></span>`;
+        btn.addEventListener("click", () => {
+          state.variantIdx = idx;
+          renderDetail();
+        });
+        detailVariantsList.appendChild(btn);
+      });
+    } else {
+      detailVariants.hidden = true;
+      detailVariantsList.innerHTML = "";
+    }
+
+    const releaseText = active.event || it.event;
+    detailMeta.textContent = [
+      hasVars && it.variantType === "EDITION" ? `FORMAT: ${active.label}` : "",
+      releaseText ? `RELEASE: ${releaseText}` : "",
+      it.categoryJa ? `CATEGORY: ${it.categoryJa}` : "",
+      "SHOP: ichiroikos, the shop @BOOTH",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const descMap = {
+      "ALBUM / CD": hasVars
+        ? "フィジカルCD版・データダウンロード版の複数形態で展開している作品です。\n上のボタンから形態を切り替えて、BOOTH商品ページへお進みいただけます。"
+        : "自主制作のフィジカルCD作品です。\nトラックリスト・試聴・頒布詳細はBOOTH商品ページよりご確認いただけます。",
+      CARTEPOSTALE:
+        "ポストカード＋音源の『CARTEPOSTALE』シリーズ（VOL.1 – VOL.5）。\n上のサムネイルから各Vol.を切り替えて、それぞれのBOOTH商品ページへ移動できます。",
+      "ARCHIVES & COLLAB":
+        "参加コンピレーション・ユニット作品です。\n収録詳細や在庫状況はBOOTH商品ページにてご確認いただけます。",
+      "DIGITAL / BGM":
+        "すぐにお手元へ届くデジタルダウンロード版・BGMライブラリです。\nBOOTH商品ページより直接ご購入いただけます。",
+    };
+    detailDesc.textContent = descMap[it.shelf] || "";
+
+    const ctaLabel = hasVars ? `BOOTHで見る（${active.label}）↗` : "BOOTHで見る ↗";
+    const targetUrl = active.url || it.url;
+    detailLinks.innerHTML = `<a href="${targetUrl}" target="_blank" rel="noopener noreferrer">${ctaLabel}</a>`;
+
+    const qrSvg = active.qrSvg || it.qrSvg;
+    if (qrSvg) {
+      detailQrLink.href = targetUrl;
+      detailQrLink.innerHTML = qrSvg;
+      detailQr.classList.remove("is-empty");
+    } else {
+      detailQrLink.innerHTML = "";
+      detailQr.classList.add("is-empty");
+    }
+
+    const n = state.filtered.length;
+    const navEl = $("#detail-nav");
+    navEl.hidden = n <= 1;
+    if (n > 1) {
+      const prevIt = items[state.filtered[(state.detailPos - 1 + n) % n]];
+      const nextIt = items[state.filtered[(state.detailPos + 1) % n]];
+      detailPrevTitle.textContent = smartBreakText(prevIt.name);
+      detailNextTitle.textContent = smartBreakText(nextIt.name);
+    }
+  }
+
+  function defaultVariantIndexFor(it) {
+    if (!Array.isArray(it.variants) || !it.variants.length) return 0;
+    if (state.stock === "sold") {
+      const s = it.variants.findIndex((v) => v.soldOut);
+      if (s >= 0) return s;
+    }
+    return 0;
+  }
+
+  function openByItemIndex(itemIdx) {
+    const pos = state.filtered.indexOf(itemIdx);
+    if (pos === -1) return;
+    state.detailPos = pos;
+    state.variantIdx = defaultVariantIndexFor(items[itemIdx]);
+    renderDetail();
+    detailEl.hidden = false;
+  }
+
+  function closeDetail() {
+    state.detailPos = null;
+    detailEl.hidden = true;
+  }
+
+  $$(".m-card").forEach((c) => {
+    c.addEventListener("click", () => openByItemIndex(+c.dataset.index));
+    c.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openByItemIndex(+c.dataset.index);
+      }
+    });
+  });
+  $$(".m-index-row").forEach((r) =>
+    r.addEventListener("click", () => openByItemIndex(+r.dataset.index))
+  );
+
+  $("#detail-close").addEventListener("click", closeDetail);
+  $("#detail-back").addEventListener("click", closeDetail);
+  detailBackdrop.addEventListener("click", closeDetail);
+  detailPrev.addEventListener("click", () => {
+    const n = state.filtered.length;
+    if (state.detailPos === null || n <= 1) return;
+    state.detailPos = (state.detailPos - 1 + n) % n;
+    state.variantIdx = defaultVariantIndexFor(items[state.filtered[state.detailPos]]);
+    renderDetail();
+  });
+  detailNext.addEventListener("click", () => {
+    const n = state.filtered.length;
+    if (state.detailPos === null || n <= 1) return;
+    state.detailPos = (state.detailPos + 1) % n;
+    state.variantIdx = defaultVariantIndexFor(items[state.filtered[state.detailPos]]);
+    renderDetail();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (state.detailPos === null) return;
+    if (e.key === "Escape") closeDetail();
+    else if (e.key === "ArrowLeft") detailPrev.click();
+    else if (e.key === "ArrowRight") detailNext.click();
+  });
+
+  // Match each thumbnail's longest edge to 100% of the square slot while preserving true aspect ratio
+  $$(".m-card-art img").forEach((img) => {
+    const art = img.closest(".m-card-art");
+    const tag = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h || !art) return;
+      if (w > h * 1.04) art.dataset.orient = "landscape";
+      else if (h > w * 1.04) art.dataset.orient = "portrait";
+      else art.dataset.orient = "square";
+    };
+    if (img.complete) tag();
+    else img.addEventListener("load", tag, { once: true });
+  });
+
+  setTheme(state.theme, true);
+  computeFiltered();
+  syncLists();
+</script>

@@ -3,13 +3,20 @@
 <header class="header-menu">
   <div class="header-content">
     <a href="/" class="logo-link"><h1>Sceno Ichiro</h1></a>
-    <nav>
+    <nav class="header-nav-wrap">
         <ul class="nav-list">
-          <li><a href="/">Home</a></li>
           <li><a href="/works/">Works</a></li>
           <li><a href="/contact/">Contact</a></li>
-          <li><a href="https://160clx.booth.pm/" target="_blank" rel="noopener noreferrer">Online Shop</a></li>
+          <li><a href="/shop/">Merchandise</a></li>
         </ul>
+        <div class="site-theme-toggle" role="group" aria-label="サイトの色味">
+          <button type="button" data-site-theme-btn="cream" aria-pressed="false" title="アイボリー">
+            <span class="site-swatch site-swatch--cream" aria-hidden="true"></span><span>IVORY</span>
+          </button>
+          <button type="button" data-site-theme-btn="ash" class="is-active" aria-pressed="true" title="アッシュグレー">
+            <span class="site-swatch site-swatch--ash" aria-hidden="true"></span><span>ASH</span>
+          </button>
+        </div>
     </nav>
     <button class="hamburger" aria-label="menu">
       <span></span><span></span><span></span>
@@ -21,9 +28,23 @@
   const navList = document.querySelector('.nav-list');
   
   if (hamburger && navList) {
-    hamburger.addEventListener('click', () => {
+    const closeMenu = () => {
+      navList.classList.remove('active');
+      hamburger.classList.remove('active');
+    };
+    hamburger.addEventListener('click', (e) => {
+      e.stopPropagation();
       navList.classList.toggle('active');
       hamburger.classList.toggle('active');
+    });
+    navList.querySelectorAll('a').forEach((a) => {
+      a.addEventListener('click', closeMenu);
+    });
+    document.addEventListener('click', (e) => {
+      if (!navList.classList.contains('active')) return;
+      const t = e.target;
+      if (hamburger.contains(t) || navList.contains(t)) return;
+      closeMenu();
     });
   }
 </script>

@@ -17,13 +17,23 @@ const { title = "Sceno Ichiro ｜ website" } = Astro.props;
 		<link rel="icon" type="image/png" href="/favicon.png" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
+		<script is:inline>
+		  (function () {
+		    try {
+		      var t = localStorage.getItem('sceno_gallery_theme');
+		      var theme = (t === 'cream' || t === 'ash') ? t : 'ash';
+		      document.documentElement.dataset.siteTheme = theme;
+		      document.documentElement.classList.toggle('is-ash-route', theme === 'ash');
+		    } catch (e) {}
+		  })();
+		</script>
 		
 		<link rel="stylesheet" href="/assets/style.css">
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Jost:ital@0;1&family=Zen+Kaku+Gothic+New&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Zen+Kaku+Gothic+New&display=swap" rel="stylesheet">
 	</head>
-	<body>
+	<body data-route={Astro.url.pathname}>
 		<Header />
 		<slot />
 		<Footer />
@@ -32,6 +42,38 @@ const { title = "Sceno Ichiro ｜ website" } = Astro.props;
 		<img src="/assets/portrait.png" alt="Sceno Ichiro" class="fixed-logo-icon" />
 
 		<script>
+		  // グローバル IVORY / ASH テーマ切替ヘルパー（全ページ共通）
+		  function applySiteTheme(theme) {
+		    const t = theme === 'cream' ? 'cream' : 'ash';
+		    document.documentElement.dataset.siteTheme = t;
+		    document.documentElement.classList.toggle('is-ash-route', t === 'ash');
+		    try { localStorage.setItem('sceno_gallery_theme', t); } catch {}
+		    document.querySelectorAll('[data-site-theme-btn]').forEach((b) => {
+		      const on = b.getAttribute('data-site-theme-btn') === t;
+		      b.classList.toggle('is-active', on);
+		      b.setAttribute('aria-pressed', String(on));
+		    });
+		    window.dispatchEvent(new CustomEvent('sceno-theme-change', { detail: t }));
+		  }
+		  window.setSiteTheme = applySiteTheme;
+
+		  document.querySelectorAll('[data-site-theme-btn]').forEach((b) => {
+		    b.addEventListener('click', () => {
+		      const t = b.getAttribute('data-site-theme-btn');
+		      if (t) applySiteTheme(t);
+		    });
+		  });
+
+		  // 初期表示時のヘッダーボタン状態同期
+		  (() => {
+		    const cur = document.documentElement.dataset.siteTheme || 'ash';
+		    document.querySelectorAll('[data-site-theme-btn]').forEach((b) => {
+		      const on = b.getAttribute('data-site-theme-btn') === cur;
+		      b.classList.toggle('is-active', on);
+		      b.setAttribute('aria-pressed', String(on));
+		    });
+		  })();
+
 		  // JS実行開始を通知（チラつき防止）
 		  document.body.classList.add('js-ready');
 
@@ -122,17 +164,40 @@ const { title = "Sceno Ichiro ｜ website" } = Astro.props;
 		    }, 75);
 		  });
 
-		  // ページ遷移フェードアウト（mainのみ）
-		  document.querySelectorAll('a[href]').forEach(link => {
-		    const href = link.getAttribute('href');
-		    if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto')) return;
-		    link.addEventListener('click', (e) => {
-		      e.preventDefault();
-		      const main = document.querySelector('main');
-		      if (main) main.classList.add('page-leaving');
-		      setTimeout(() => { window.location.href = href; }, 300);
-		    });
+		  // Cross-document View Transition が動いた場合は重複フェードを防ぐ
+		  window.addEventListener('pagereveal', (e) => {
+		    if (e.viewTransition) {
+		      document.documentElement.classList.add('has-vt');
+		      e.viewTransition.finished.finally(() => {
+		        document.documentElement.classList.remove('has-vt');
+		      });
+		    }
 		  });
+
+		  // ブラウザ戻る/進む(bfcache)復帰時に残ったフェードアウト状態を解除
+		  window.addEventListener('pageshow', () => {
+		    const main = document.querySelector('main');
+		    if (main) main.classList.remove('page-leaving');
+		  });
+
+		  // ページ遷移フェードアウト（Cross-document View Transition 非対応環境向けフォールバック）
+		  const supportsCrossDocVT = 'onpagereveal' in window;
+		  if (!supportsCrossDocVT) {
+		    document.querySelectorAll('a[href]').forEach(link => {
+		      const href = link.getAttribute('href');
+		      if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto')) return;
+		      if (link.target && link.target !== '_self') return;
+		      link.addEventListener('click', (e) => {
+		        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+		        const targetUrl = new URL(href, window.location.href);
+		        if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) return;
+		        e.preventDefault();
+		        const main = document.querySelector('main');
+		        if (main) main.classList.add('page-leaving');
+		        setTimeout(() => { window.location.href = href; }, 420);
+		      });
+		    });
+		  }
 		</script>
 	</body>
 </html>
